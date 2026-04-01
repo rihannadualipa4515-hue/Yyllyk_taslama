@@ -234,138 +234,259 @@ class _AddPersonPageState extends State<AddPersonPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OutlinedButton.icon(
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Theme.of(context)
+                            .colorScheme
+                            .primaryContainer
+                            .withOpacity(0.9),
+                        Theme.of(context)
+                            .colorScheme
+                            .secondaryContainer
+                            .withOpacity(0.9),
+                      ],
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor:
+                            Theme.of(context).colorScheme.onPrimaryContainer,
+                        foregroundColor:
+                            Theme.of(context).colorScheme.primaryContainer,
+                        child: const Icon(Icons.cake_outlined),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Täze adam goş',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Doglan günlerini unutmazlyk üçin maglumatlary giriziň.',
+                              style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.tonalIcon(
                   onPressed: _pickFromContacts,
                   icon: const Icon(Icons.contacts),
                   label: const Text('Kontaktdan saýla'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Ady',
-                    border: OutlineInputBorder(),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  textInputAction: TextInputAction.next,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Ady hökmany.';
-                    }
-                    return null;
-                  },
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _phoneController,
-                  decoration: const InputDecoration(
-                    labelText: 'Telefon belgisi',
-                    border: OutlineInputBorder(),
+                const SizedBox(height: 20),
+                const Text(
+                  'Adam maglumatlary',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  elevation: 0,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  keyboardType: TextInputType.phone,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Telefon belgisi hökmany.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: _pickBirthday,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Doglan güni',
-                      border: OutlineInputBorder(),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
                       children: [
-                        Text(birthdayText),
-                        const Icon(Icons.calendar_month),
+                        TextFormField(
+                          controller: _nameController,
+                          decoration: const InputDecoration(
+                            labelText: 'Ady',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          textInputAction: TextInputAction.next,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Ady hökmany.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _phoneController,
+                          decoration: const InputDecoration(
+                            labelText: 'Telefon belgisi',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.phone_outlined),
+                          ),
+                          keyboardType: TextInputType.phone,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Telefon belgisi hökmany.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        InkWell(
+                          onTap: _pickBirthday,
+                          child: InputDecorator(
+                            decoration: const InputDecoration(
+                              labelText: 'Doglan güni',
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.calendar_month),
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(birthdayText),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _relationship,
+                          decoration: const InputDecoration(
+                            labelText: 'Gatnaşyk',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.group_outlined),
+                          ),
+                          items: _relationships
+                              .map(
+                                (rel) => DropdownMenuItem(
+                                  value: rel,
+                                  child: Text(rel),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _relationship = value;
+                            });
+                          },
+                        ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _relationship,
-                  decoration: const InputDecoration(
-                    labelText: 'Gatnaşyk',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: _relationships
-                      .map(
-                        (rel) => DropdownMenuItem(
-                          value: rel,
-                          child: Text(rel),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _relationship = value;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 const Text(
                   'Doglan gününde ýerine ýetirilmeli işler',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                CheckboxListTile(
-                  value: _actionCall,
-                  title: const Text('Bu adama jaň et'),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _actionCall = value;
-                    });
-                  },
-                ),
-                CheckboxListTile(
-                  value: _actionMessage,
-                  title: const Text('Habar iber'),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _actionMessage = value;
-                    });
-                  },
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
+                Card(
+                  elevation: 0,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        CheckboxListTile(
+                          value: _actionCall,
+                          title: const Text('Bu adama jaň et'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _actionCall = value;
+                            });
+                          },
+                        ),
+                        CheckboxListTile(
+                          value: _actionMessage,
+                          title: const Text('Habar iber'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _actionMessage = value;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
                 const Text(
                   'Ýatlatmalar',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
-                CheckboxListTile(
-                  value: _remindDayBefore,
-                  title: const Text('1 gün öň'),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _remindDayBefore = value;
-                    });
-                  },
+                const SizedBox(height: 8),
+                Card(
+                  elevation: 0,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        CheckboxListTile(
+                          value: _remindDayBefore,
+                          title: const Text('1 gün öň'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _remindDayBefore = value;
+                            });
+                          },
+                        ),
+                        CheckboxListTile(
+                          value: _remindHourBefore,
+                          title: const Text('1 sagat öň'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _remindHourBefore = value;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                CheckboxListTile(
-                  value: _remindHourBefore,
-                  title: const Text('1 sagat öň'),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _remindHourBefore = value;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
+                const SizedBox(height: 20),
+                FilledButton.icon(
                   onPressed: _savePerson,
-                  child: const Text('Adamy ýazga al'),
+                  icon: const Icon(Icons.save_outlined),
+                  label: const Text('Adamy ýazga al'),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
                 ),
               ],
             ),
@@ -375,7 +496,5 @@ class _AddPersonPageState extends State<AddPersonPage> {
     );
   }
 }
-
-
 
 
