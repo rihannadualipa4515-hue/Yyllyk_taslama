@@ -7,6 +7,7 @@ import '../services/action_launcher.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
 import '../utils/messages.dart';
+import 'add_person_page.dart';
 
 enum _SortOption { name, createdAt, upcomingBirthday }
 
@@ -95,6 +96,11 @@ class _PeopleListPageState extends State<PeopleListPage> {
                               final person = people[index];
                               final birthday =
                                   DateFormat.yMMMMd().format(person.birthday);
+                              final now = DateTime.now();
+                              final daysUntil =
+                                  _daysUntilBirthday(person.birthday, now);
+                              final age = _calculateAge(person.birthday, now);
+                              final daysLabel = _daysUntilLabel(daysUntil);
                               return Dismissible(
                                 key: ValueKey(person.id),
                                 direction: DismissDirection.endToStart,
@@ -152,17 +158,28 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    subtitle: Text(
-                                      '${person.safeRelationship} • $birthday',
-                                      style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
+                                    subtitle: _PersonMeta(
+                                      relationship: person.safeRelationship,
+                                      birthdayLabel: birthday,
+                                      ageLabel: '$age ýaş',
+                                      daysUntilLabel: daysLabel,
                                     ),
                                     trailing: Wrap(
                                       spacing: 6,
                                       children: [
+                                        IconButton.filledTonal(
+                                          tooltip: 'Üýtget',
+                                          icon: const Icon(Icons.edit_outlined),
+                                          onPressed: () {
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) => AddPersonPage(
+                                                  person: person,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
                                         IconButton.filledTonal(
                                           tooltip: 'Jaň et',
                                           icon: const Icon(Icons.call),
@@ -362,6 +379,26 @@ class _PeopleListPageState extends State<PeopleListPage> {
     final safeDay = day <= lastDay ? day : lastDay;
     return DateTime(year, month, safeDay);
   }
+
+  int _calculateAge(DateTime birthday, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final thisYearBirthday = _safeDate(now.year, birthday.month, birthday.day);
+    var age = now.year - birthday.year;
+    if (thisYearBirthday.isAfter(today)) {
+      age -= 1;
+    }
+    return age < 0 ? 0 : age;
+  }
+
+  String _daysUntilLabel(int daysUntil) {
+    if (daysUntil == 0) {
+      return 'Şu gün';
+    }
+    if (daysUntil == 1) {
+      return '1 gün galdy';
+    }
+    return '$daysUntil gün galdy';
+  }
 }
 
 class _StatCard extends StatelessWidget {
@@ -404,6 +441,93 @@ class _StatCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PersonMeta extends StatelessWidget {
+  const _PersonMeta({
+    required this.relationship,
+    required this.birthdayLabel,
+    required this.ageLabel,
+    required this.daysUntilLabel,
+  });
+
+  final String relationship;
+  final String birthdayLabel;
+  final String ageLabel;
+  final String daysUntilLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              _MetaItem(
+                icon: Icons.group_outlined,
+                label: relationship,
+                color: color,
+              ),
+              _MetaItem(
+                icon: Icons.calendar_month,
+                label: birthdayLabel,
+                color: color,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              _MetaItem(
+                icon: Icons.timelapse_outlined,
+                label: daysUntilLabel,
+                color: color,
+              ),
+              _MetaItem(
+                icon: Icons.cake_outlined,
+                label: ageLabel,
+                color: color,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaItem extends StatelessWidget {
+  const _MetaItem({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(color: color),
+        ),
+      ],
     );
   }
 }

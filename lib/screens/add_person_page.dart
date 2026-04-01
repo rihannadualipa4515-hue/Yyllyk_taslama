@@ -9,7 +9,11 @@ import '../services/person_store.dart';
 import 'people_list_page.dart';
 
 class AddPersonPage extends StatefulWidget {
-  const AddPersonPage({super.key});
+  const AddPersonPage({super.key, this.person});
+
+  final Person? person;
+
+  bool get isEditing => person != null;
 
   @override
   State<AddPersonPage> createState() => _AddPersonPageState();
@@ -27,7 +31,23 @@ class _AddPersonPageState extends State<AddPersonPage> {
   bool _remindDayBefore = true;
   bool _remindHourBefore = true;
 
-  final _relationships = const ['Dost', 'Maşgala', 'Işdeş', 'Başga'];
+  final _baseRelationships = const ['Dost', 'Maşgala', 'Işdeş', 'Başga'];
+
+  @override
+  void initState() {
+    super.initState();
+    final person = widget.person;
+    if (person != null) {
+      _nameController.text = person.name;
+      _phoneController.text = person.phone;
+      _birthday = person.birthday;
+      _relationship = person.safeRelationship;
+      _actionCall = person.actionCall;
+      _actionMessage = person.actionMessage;
+      _remindDayBefore = person.remindDayBefore;
+      _remindHourBefore = person.remindHourBefore;
+    }
+  }
 
   @override
   void dispose() {
@@ -63,8 +83,9 @@ class _AddPersonPageState extends State<AddPersonPage> {
       return;
     }
 
+    final existing = widget.person;
     final person = Person(
-      id: DateTime.now().millisecondsSinceEpoch,
+      id: existing?.id ?? DateTime.now().millisecondsSinceEpoch,
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
       birthday: _birthday!,
@@ -73,6 +94,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       actionMessage: _actionMessage,
       remindDayBefore: _remindDayBefore,
       remindHourBefore: _remindHourBefore,
+      createdAt: existing?.createdAt,
     );
 
     try {
@@ -104,11 +126,20 @@ class _AddPersonPageState extends State<AddPersonPage> {
       SnackBar(
         content: Text(
           reminderScheduled
-              ? 'Adam ýazga alyndy we ýatlatmalar goýuldy.'
-              : 'Adam ýazga alyndy, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
+              ? widget.isEditing
+                  ? 'Maglumatlar täzelendi we ýatlatmalar goýuldy.'
+                  : 'Adam ýazga alyndy we ýatlatmalar goýuldy.'
+              : widget.isEditing
+                  ? 'Maglumatlar täzelendi, ýöne ýatlatmalar başartmady. Debug logy barlaň.'
+                  : 'Adam ýazga alyndy, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
         ),
       ),
     );
+
+    if (widget.isEditing) {
+      Navigator.of(context).pop();
+      return;
+    }
 
     setState(() {
       _nameController.clear();
@@ -210,10 +241,11 @@ class _AddPersonPageState extends State<AddPersonPage> {
     final birthdayText = _birthday == null
         ? 'Doglan gününi saýla'
         : DateFormat.yMMMMd().format(_birthday!);
+    final relationships = _buildRelationshipOptions();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Doglan güni ýazga al'),
+        title: Text(widget.isEditing ? 'Maglumatlary üýtget' : 'Doglan güni ýazga al'),
         actions: [
           IconButton(
             tooltip: 'Adamlar sanawy',
@@ -370,7 +402,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.group_outlined),
                           ),
-                          items: _relationships
+                          items: relationships
                               .map(
                                 (rel) => DropdownMenuItem(
                                   value: rel,
@@ -482,8 +514,8 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _savePerson,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Adamy ýazga al'),
+                  icon: Icon(widget.isEditing ? Icons.check_circle_outline : Icons.save_outlined),
+                  label: Text(widget.isEditing ? 'Üýtgetmeleri ýatda sakla' : 'Adamy ýazga al'),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -495,6 +527,12 @@ class _AddPersonPageState extends State<AddPersonPage> {
       ),
     );
   }
+
+  List<String> _buildRelationshipOptions() {
+    final options = List<String>.from(_baseRelationships);
+    if (!options.contains(_relationship)) {
+      options.add(_relationship);
+    }
+    return options;
+  }
 }
-
-
