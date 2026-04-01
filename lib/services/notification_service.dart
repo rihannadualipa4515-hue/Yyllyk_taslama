@@ -16,8 +16,8 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
 
   static const String _channelId = 'birthday_reminders';
-  static const String _channelName = 'Birthday Reminders';
-  static const String _channelDesc = 'Reminders for upcoming birthdays';
+  static const String _channelName = 'Doglan gün ýatlatmalary';
+  static const String _channelDesc = 'Gelýän doglan günleri üçin ýatlatmalar';
 
   static const int _baseHour = 9;
   static const int _baseMinute = 0;
@@ -28,6 +28,10 @@ class NotificationService {
 
   Future<void> init() async {
     if (_initialized) return;
+    if (!_notificationsSupported) {
+      _initialized = true;
+      return;
+    }
     await _configureLocalTimeZone();
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -47,6 +51,7 @@ class NotificationService {
   }
 
   Future<void> scheduleForPerson(model.Person person) async {
+    if (!_notificationsSupported) return;
     await init();
     await cancelForPerson(person);
 
@@ -68,10 +73,10 @@ class NotificationService {
 
     final actions = <AndroidNotificationAction>[];
     if (person.actionCall) {
-      actions.add(const AndroidNotificationAction('call', 'Call'));
+      actions.add(const AndroidNotificationAction('call', 'Jaň et'));
     }
     if (person.actionMessage) {
-      actions.add(const AndroidNotificationAction('message', 'Send Message'));
+      actions.add(const AndroidNotificationAction('message', 'Habar iber'));
     }
 
     final details = NotificationDetails(
@@ -89,7 +94,7 @@ class NotificationService {
     await _scheduleIfFuture(
       id: _notificationId(person, 0),
       when: baseTime,
-      title: 'Birthday Today',
+      title: 'Şu gün doglan güni',
       body: buildBirthdayNotificationBody(person),
       details: details,
       payload: payload,
@@ -99,8 +104,8 @@ class NotificationService {
       await _scheduleIfFuture(
         id: _notificationId(person, 1),
         when: baseTime.subtract(const Duration(days: 1)),
-        title: 'Birthday Reminder',
-        body: buildReminderBody(person, whenLabel: 'tomorrow'),
+        title: 'Doglan gün ýatlatmasy',
+        body: buildReminderBody(person, whenLabel: 'ertir'),
         details: details,
         payload: payload,
       );
@@ -110,8 +115,8 @@ class NotificationService {
       await _scheduleIfFuture(
         id: _notificationId(person, 2),
         when: baseTime.subtract(const Duration(hours: 1)),
-        title: 'Birthday Reminder',
-        body: buildReminderBody(person, whenLabel: 'in 1 hour'),
+        title: 'Doglan gün ýatlatmasy',
+        body: buildReminderBody(person, whenLabel: '1 sagatdan soň'),
         details: details,
         payload: payload,
       );
@@ -119,6 +124,7 @@ class NotificationService {
   }
 
   Future<void> cancelForPerson(model.Person person) async {
+    if (!_notificationsSupported) return;
     await init();
     await _plugin.cancel(id: _notificationId(person, 0));
     await _plugin.cancel(id: _notificationId(person, 1));
@@ -126,6 +132,7 @@ class NotificationService {
   }
 
   Future<void> rescheduleAll(Iterable<model.Person> people) async {
+    if (!_notificationsSupported) return;
     for (final person in people) {
       await scheduleForPerson(person);
     }
@@ -184,6 +191,7 @@ class NotificationService {
   }
 
   void _handleNotificationResponse(NotificationResponse response) async {
+    if (!_notificationsSupported) return;
     final payload = response.payload;
     if (payload == null || payload.isEmpty) {
       return;
@@ -216,6 +224,20 @@ class NotificationService {
         await launchSms(phone, buildBirthdaySms(person));
       }
       return;
+    }
+  }
+
+  bool get _notificationsSupported {
+    if (kIsWeb) return false;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+      case TargetPlatform.iOS:
+        return true;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return false;
     }
   }
 }

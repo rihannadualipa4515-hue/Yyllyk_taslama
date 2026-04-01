@@ -59,9 +59,21 @@
   }
 
   String get safeRelationship {
-    if (relationship.trim().isEmpty) {
-      return 'Friend';
+    final value = relationship.trim();
+    if (value.isEmpty) {
+      return 'Dost';
     }
-    return relationship.trim();
+    switch (value.toLowerCase()) {
+      case 'friend':
+        return 'Dost';
+      case 'family':
+        return 'Maşgala';
+      case 'colleague':
+        return 'Işdeş';
+      case 'other':
+        return 'Başga';
+      default:
+        return value;
+    }
   }
 }

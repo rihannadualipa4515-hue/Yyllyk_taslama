@@ -1,26 +1,26 @@
 ﻿import '../models/person.dart';
 
 String buildBirthdayNotificationBody(Person person) {
-  return 'Hello! Today your ${person.safeRelationship.toLowerCase()} ${person.name} has a birthday. Congratulate them!';
+  return 'Salam! Şu gün siziň ${person.safeRelationship.toLowerCase()} ${person.name}-iň doglan güni. Gutlaň!';
 }
 
 String buildBirthdaySms(Person person) {
   final rel = person.safeRelationship.trim().toLowerCase();
-  if (rel == 'family') {
-    return 'Happy Birthday, ${person.name}! So grateful to have you in our family. Wishing you love, health, and a beautiful year ahead.';
+  if (rel == 'maşgala') {
+    return 'Doglan günüň gutly bolsun, ${person.name}! Maşgalamyzda bolup bereniň üçin örän minnetdar. Söýgi, saglyk we ajaýyp ýyl arzuw edýärin.';
   }
-  if (rel == 'colleague') {
-    return 'Happy Birthday, ${person.name}! Wishing you a great day and a wonderful year ahead. Enjoy your special day!';
+  if (rel == 'işdeş') {
+    return 'Doglan günüň gutly bolsun, ${person.name}! Size gowy gün we ajaýyp ýyl arzuw edýärin. Baýramyňyzy lezzetde geçiriň!';
   }
-  if (rel == 'friend') {
-    return 'Happy Birthday, ${person.name}! Hope your day is full of fun, laughter, and all your favorite things.';
+  if (rel == 'dost') {
+    return 'Doglan günüň gutly bolsun, ${person.name}! Günüň şatlyk, gülki we halaýan zatlaryň bilen doly bolsun.';
   }
-  if (rel == 'other') {
-    return 'Happy Birthday, ${person.name}! Wishing you a joyful day and a fantastic year ahead.';
+  if (rel == 'başga') {
+    return 'Doglan günüň gutly bolsun, ${person.name}! Size şat gün we ajaýyp ýyl arzuw edýärin.';
   }
-  return 'Happy Birthday, ${person.name}! Wishing you health, joy, and beautiful moments today and always.';
+  return 'Doglan günüň gutly bolsun, ${person.name}! Size saglyk, şatlyk we hemişe owadan pursatlar arzuw edýärin.';
 }
 
 String buildReminderBody(Person person, {required String whenLabel}) {
-  return "Reminder: ${person.name}'s birthday is $whenLabel.";
+  return 'Ýatlatma: ${person.name}-iň doglan güni $whenLabel.';
 }

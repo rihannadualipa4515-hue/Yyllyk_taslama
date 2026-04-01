@@ -19,13 +19,13 @@ class _AddPersonPageState extends State<AddPersonPage> {
   final _phoneController = TextEditingController();
 
   DateTime? _birthday;
-  String _relationship = 'Friend';
+  String _relationship = 'Dost';
   bool _actionCall = true;
   bool _actionMessage = true;
   bool _remindDayBefore = true;
   bool _remindHourBefore = true;
 
-  final _relationships = const ['Friend', 'Family', 'Colleague', 'Other'];
+  final _relationships = const ['Dost', 'Maşgala', 'Işdeş', 'Başga'];
 
   @override
   void dispose() {
@@ -56,7 +56,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
     }
     if (_birthday == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a birthday date.')),
+        const SnackBar(content: Text('Doglan gününi saýlaň.')),
       );
       return;
     }
@@ -81,7 +81,9 @@ class _AddPersonPageState extends State<AddPersonPage> {
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save person. Please try again.')),
+        const SnackBar(
+          content: Text('Adamy ýazga almak başartmady. Täzeden synanyşyň.'),
+        ),
       );
       return;
     }
@@ -100,8 +102,8 @@ class _AddPersonPageState extends State<AddPersonPage> {
       SnackBar(
         content: Text(
           reminderScheduled
-              ? 'Person saved and reminders scheduled.'
-              : 'Person saved, but reminders failed. Check debug log.',
+              ? 'Adam ýazga alyndy we ýatlatmalar goýuldy.'
+              : 'Adam ýazga alyndy, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
         ),
       ),
     );
@@ -110,7 +112,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       _nameController.clear();
       _phoneController.clear();
       _birthday = null;
-      _relationship = 'Friend';
+      _relationship = 'Dost';
       _actionCall = true;
       _actionMessage = true;
       _remindDayBefore = true;
@@ -121,15 +123,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
   @override
   Widget build(BuildContext context) {
     final birthdayText = _birthday == null
-        ? 'Select birthday'
+        ? 'Doglan gününi saýla'
         : DateFormat.yMMMMd().format(_birthday!);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Register Birthday'),
+        title: const Text('Doglan güni ýazga al'),
         actions: [
           IconButton(
-            tooltip: 'People List',
+            tooltip: 'Adamlar sanawy',
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const PeopleListPage()),
@@ -150,13 +152,13 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(
-                    labelText: 'Name of person',
+                    labelText: 'Ady',
                     border: OutlineInputBorder(),
                   ),
                   textInputAction: TextInputAction.next,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Name is required.';
+                      return 'Ady hökmany.';
                     }
                     return null;
                   },
@@ -165,13 +167,13 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 TextFormField(
                   controller: _phoneController,
                   decoration: const InputDecoration(
-                    labelText: 'Phone number',
+                    labelText: 'Telefon belgisi',
                     border: OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.phone,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Phone number is required.';
+                      return 'Telefon belgisi hökmany.';
                     }
                     return null;
                   },
@@ -181,7 +183,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                   onTap: _pickBirthday,
                   child: InputDecorator(
                     decoration: const InputDecoration(
-                      labelText: 'Birthday date',
+                      labelText: 'Doglan güni',
                       border: OutlineInputBorder(),
                     ),
                     child: Row(
@@ -197,7 +199,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 DropdownButtonFormField<String>(
                   initialValue: _relationship,
                   decoration: const InputDecoration(
-                    labelText: 'Relationship',
+                    labelText: 'Gatnaşyk',
                     border: OutlineInputBorder(),
                   ),
                   items: _relationships
@@ -217,12 +219,12 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Actions on birthday',
+                  'Doglan gününde ýerine ýetirilmeli işler',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 CheckboxListTile(
                   value: _actionCall,
-                  title: const Text('Call this person'),
+                  title: const Text('Bu adama jaň et'),
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (value) {
                     if (value == null) return;
@@ -233,7 +235,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 ),
                 CheckboxListTile(
                   value: _actionMessage,
-                  title: const Text('Send message'),
+                  title: const Text('Habar iber'),
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (value) {
                     if (value == null) return;
@@ -244,12 +246,12 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Reminders',
+                  'Ýatlatmalar',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 CheckboxListTile(
                   value: _remindDayBefore,
-                  title: const Text('1 day before'),
+                  title: const Text('1 gün öň'),
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (value) {
                     if (value == null) return;
@@ -260,7 +262,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 ),
                 CheckboxListTile(
                   value: _remindHourBefore,
-                  title: const Text('1 hour before'),
+                  title: const Text('1 sagat öň'),
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (value) {
                     if (value == null) return;
@@ -272,7 +274,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _savePerson,
-                  child: const Text('Save Person'),
+                  child: const Text('Adamy ýazga al'),
                 ),
               ],
             ),

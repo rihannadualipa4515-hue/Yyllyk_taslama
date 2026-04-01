@@ -14,7 +14,7 @@ class PeopleListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Registered People'),
+        title: const Text('Ýazga alnan adamlar'),
       ),
       body: FutureBuilder<void>(
         future: PersonStore.ensureOpen(),
@@ -24,7 +24,7 @@ class PeopleListPage extends StatelessWidget {
           }
           if (snapshot.hasError) {
             return const Center(
-              child: Text('Failed to load people. Please try again.'),
+              child: Text('Adamlar ýüklenmedi. Täzeden synanyşyň.'),
             );
           }
 
@@ -34,7 +34,7 @@ class PeopleListPage extends StatelessWidget {
               final people = PersonStore.getAll();
               if (people.isEmpty) {
                 return const Center(
-                  child: Text('No people registered yet.'),
+                  child: Text('Heniz ýazga alnan adam ýok.'),
                 );
               }
 
@@ -67,14 +67,14 @@ class PeopleListPage extends StatelessWidget {
                           spacing: 4,
                           children: [
                             IconButton(
-                              tooltip: 'Call',
+                              tooltip: 'Jaň et',
                               icon: const Icon(Icons.call),
                               onPressed: person.actionCall
                                   ? () => launchCall(person.phone)
                                   : null,
                             ),
                             IconButton(
-                              tooltip: 'Message',
+                              tooltip: 'Habar iber',
                               icon: const Icon(Icons.message),
                               onPressed: person.actionMessage
                                   ? () => launchSms(
