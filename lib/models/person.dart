@@ -9,7 +9,8 @@
     required this.actionMessage,
     required this.remindDayBefore,
     required this.remindHourBefore,
-  });
+    int? createdAt,
+  }) : createdAt = createdAt ?? id;
 
   final int id;
   final String name;
@@ -20,6 +21,7 @@
   final bool actionMessage;
   final bool remindDayBefore;
   final bool remindHourBefore;
+  final int createdAt;
 
   Map<String, dynamic> toMap() {
     return {
@@ -32,6 +34,7 @@
       'actionMessage': actionMessage,
       'remindDayBefore': remindDayBefore,
       'remindHourBefore': remindHourBefore,
+      'createdAt': createdAt,
     };
   }
 
@@ -43,8 +46,9 @@
       return fallback;
     }
 
+    final id = readInt(map['id']);
     return Person(
-      id: readInt(map['id']),
+      id: id,
       name: (map['name'] as String?) ?? '',
       phone: (map['phone'] as String?) ?? '',
       birthday: DateTime.fromMillisecondsSinceEpoch(
@@ -55,6 +59,7 @@
       actionMessage: (map['actionMessage'] as bool?) ?? true,
       remindDayBefore: (map['remindDayBefore'] as bool?) ?? true,
       remindHourBefore: (map['remindHourBefore'] as bool?) ?? true,
+      createdAt: readInt(map['createdAt'], fallback: id),
     );
   }
 
