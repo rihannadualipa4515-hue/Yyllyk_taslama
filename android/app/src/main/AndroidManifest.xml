@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="birthday_reminder"
+        android:label="Doglan gün ýatlatmasy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

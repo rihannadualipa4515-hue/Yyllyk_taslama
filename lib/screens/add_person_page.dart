@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
 
 import '../models/person.dart';
@@ -120,6 +122,89 @@ class _AddPersonPageState extends State<AddPersonPage> {
     });
   }
 
+  Future<void> _pickFromContacts() async {
+    if (!_contactsSupported) {
+      _showSnackBar('Kontaktlar diňe Android/iOS-da elýeterli.');
+      return;
+    }
+
+    final status =
+        await FlutterContacts.permissions.request(PermissionType.read);
+    if (status != PermissionStatus.granted) {
+      _showSnackBar('Kontaktlara rugsat berilmedi.');
+      return;
+    }
+
+    final pickedId = await FlutterContacts.native.showPicker();
+    if (pickedId == null) return;
+
+    final contact = await FlutterContacts.get(
+      pickedId,
+      properties: {ContactProperty.name, ContactProperty.phone},
+    );
+    if (contact == null) {
+      _showSnackBar('Kontakt tapylmady.');
+      return;
+    }
+
+    final name = _contactDisplayName(contact);
+    final phone =
+        contact.phones.isNotEmpty ? contact.phones.first.number : '';
+    if (name.isEmpty && phone.isEmpty) {
+      _showSnackBar('Kontakt maglumatlary tapylmady.');
+      return;
+    }
+
+    setState(() {
+      if (name.isNotEmpty) {
+        _nameController.text = name;
+      }
+      if (phone.isNotEmpty) {
+        _phoneController.text = phone;
+      }
+    });
+  }
+
+  String _contactDisplayName(Contact contact) {
+    final displayName = (contact.displayName ?? '').trim();
+    if (displayName.isNotEmpty) return displayName;
+
+    final name = contact.name;
+    if (name == null) return '';
+
+    final parts = <String?>[
+      name.prefix,
+      name.first,
+      name.middle,
+      name.last,
+      name.suffix,
+    ];
+    final filtered =
+        parts.where((part) => part != null && part.trim().isNotEmpty).cast<String>();
+    return filtered.join(' ').trim();
+  }
+
+  bool get _contactsSupported {
+    if (kIsWeb) return false;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+      case TargetPlatform.iOS:
+        return true;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+        return false;
+    }
+  }
+
+  void _showSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final birthdayText = _birthday == null
@@ -149,6 +234,12 @@ class _AddPersonPageState extends State<AddPersonPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                OutlinedButton.icon(
+                  onPressed: _pickFromContacts,
+                  icon: const Icon(Icons.contacts),
+                  label: const Text('Kontaktdan saýla'),
+                ),
+                const SizedBox(height: 12),
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(
@@ -284,3 +375,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
     );
   }
 }
+
+
+
+
