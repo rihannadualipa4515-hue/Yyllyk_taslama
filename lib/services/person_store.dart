@@ -33,7 +33,7 @@ class PersonStore {
   }
 
   static Person? getById(int id) {
-    final value = _box.get(id);
+    final value = _getByKey(id);
     if (value is Map) {
       return Person.fromMap(value);
     }
@@ -41,10 +41,19 @@ class PersonStore {
   }
 
   static Future<void> upsert(Person person) async {
-    await _box.put(person.id, person.toMap());
+    await _box.put(person.id.toString(), person.toMap());
   }
 
   static Future<void> delete(int id) async {
+    await _box.delete(id.toString());
+    // Backward-compat: clean up any legacy int key if present.
     await _box.delete(id);
+  }
+
+  static dynamic _getByKey(int id) {
+    final byString = _box.get(id.toString());
+    if (byString != null) return byString;
+    // Backward-compat: older entries may have int keys.
+    return _box.get(id);
   }
 }

@@ -76,8 +76,9 @@ class _AddPersonPageState extends State<AddPersonPage> {
     try {
       await PersonStore.ensureOpen();
       await PersonStore.upsert(person);
-      await NotificationService.instance.scheduleForPerson(person);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Save person failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to save person. Please try again.')),
@@ -85,9 +86,24 @@ class _AddPersonPageState extends State<AddPersonPage> {
       return;
     }
 
+    var reminderScheduled = true;
+    try {
+      await NotificationService.instance.scheduleForPerson(person);
+    } catch (error, stackTrace) {
+      reminderScheduled = false;
+      debugPrint('Schedule reminder failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Person saved and reminders scheduled.')),
+      SnackBar(
+        content: Text(
+          reminderScheduled
+              ? 'Person saved and reminders scheduled.'
+              : 'Person saved, but reminders failed. Check debug log.',
+        ),
+      ),
     );
 
     setState(() {
