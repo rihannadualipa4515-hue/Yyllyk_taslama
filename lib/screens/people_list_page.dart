@@ -7,7 +7,10 @@ import '../services/action_launcher.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
 import '../services/theme_service.dart';
+import '../utils/app_localizations.dart';
+import '../utils/language_selector.dart';
 import '../utils/messages.dart';
+import '../utils/relationship_utils.dart';
 import 'add_person_page.dart';
 
 enum _SortOption { name, createdAt, upcomingBirthday }
@@ -32,16 +35,23 @@ class _PeopleListPageState extends State<PeopleListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
+    final dateLocale = DateFormat.localeExists(locale.toLanguageTag())
+        ? locale.toLanguageTag()
+        : 'en';
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ýazga alnan adamlar'),
+        title: Text(t.peopleListTitle),
         actions: [
+          const LanguageSelector(),
           ValueListenableBuilder<ThemeMode>(
             valueListenable: ThemeService.themeModeNotifier,
-            builder: (_, mode, __) {
+            builder: (_, mode, child) {
               final isDark = mode == ThemeMode.dark;
               return IconButton(
-                tooltip: isDark ? 'Açyk tema' : 'Garaňky tema',
+                tooltip: isDark ? t.lightThemeTooltip : t.darkThemeTooltip,
                 onPressed: ThemeService.toggleTheme,
                 icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
               );
@@ -56,8 +66,8 @@ class _PeopleListPageState extends State<PeopleListPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Adamlar ýüklenmedi. Täzeden synanyşyň.'),
+            return Center(
+              child: Text(t.peopleLoadError),
             );
           }
 
@@ -65,7 +75,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
             valueListenable: Hive.box(PersonStore.boxName).listenable(),
             builder: (context, Box box, _) {
               final allPeople = PersonStore.getAll();
-              final stats = _buildStats(allPeople);
+              final stats = _buildStats(allPeople, t);
               final filtered = _applySearch(allPeople, _query);
               final people = _applySort(filtered, _sort);
 
@@ -77,7 +87,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: _buildSearchAndSort(),
+                    child: _buildSearchAndSort(t),
                   ),
                   Expanded(
                     child: people.isEmpty
@@ -86,17 +96,17 @@ class _PeopleListPageState extends State<PeopleListPage> {
                               padding: const EdgeInsets.all(24),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
-                                children: const [
-                                  Icon(Icons.people_outline, size: 48),
-                                  SizedBox(height: 12),
+                                children: [
+                                  const Icon(Icons.people_outline, size: 48),
+                                  const SizedBox(height: 12),
                                   Text(
-                                    'Gözleg boýunça adam tapylmady.',
-                                    style: TextStyle(
+                                    t.noPeopleFound,
+                                    style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  SizedBox(height: 6),
-                                  Text('Başga söz bilen synanyşyň.'),
+                                  const SizedBox(height: 6),
+                                  Text(t.tryAnotherKeyword),
                                 ],
                               ),
                             ),
@@ -108,13 +118,14 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                 const SizedBox(height: 8),
                             itemBuilder: (context, index) {
                               final person = people[index];
-                              final birthday =
-                                  DateFormat.yMMMMd().format(person.birthday);
+                              final birthday = DateFormat.yMMMMd(
+                                dateLocale,
+                              ).format(person.birthday);
                               final now = DateTime.now();
                               final daysUntil =
                                   _daysUntilBirthday(person.birthday, now);
                               final age = _calculateAge(person.birthday, now);
-                              final daysLabel = _daysUntilLabel(daysUntil);
+                              final daysLabel = t.daysUntilLabel(daysUntil);
                               final tint = _proximityTint(daysUntil, context);
                               return Dismissible(
                                 key: ValueKey(person.id),
@@ -127,12 +138,13 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(Icons.delete, color: Colors.white),
-                                      SizedBox(width: 8),
+                                    children: [
+                                      const Icon(Icons.delete,
+                                          color: Colors.white),
+                                      const SizedBox(width: 8),
                                       Text(
-                                        'Poz',
-                                        style: TextStyle(
+                                        t.delete,
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -173,16 +185,19 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                       ),
                                     ),
                                     subtitle: _PersonMeta(
-                                      relationship: person.safeRelationship,
+                                      relationship: RelationshipUtils.label(
+                                        person.relationshipKey,
+                                        t,
+                                      ),
                                       birthdayLabel: birthday,
-                                      ageLabel: '$age ýaş',
+                                      ageLabel: t.ageLabel(age),
                                       daysUntilLabel: daysLabel,
                                     ),
                                     trailing: Wrap(
                                       spacing: 6,
                                       children: [
                                         IconButton.filledTonal(
-                                          tooltip: 'Üýtget',
+                                          tooltip: t.edit,
                                           icon: const Icon(Icons.edit_outlined),
                                           onPressed: () {
                                             Navigator.of(context).push(
@@ -195,26 +210,32 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                           },
                                         ),
                                         IconButton.filledTonal(
-                                          tooltip: 'Jaň et',
+                                          tooltip: t.call,
                                           icon: const Icon(Icons.call),
                                           onPressed: person.actionCall
                                               ? () => launchCall(person.phone)
                                               : null,
                                         ),
                                         IconButton.filledTonal(
-                                          tooltip: 'Habar iber',
+                                          tooltip: t.sendMessage,
                                           icon: const Icon(Icons.message),
                                           onPressed: person.actionMessage
                                               ? () => launchSms(
                                                     person.phone,
-                                                    buildBirthdaySms(person),
+                                                    buildBirthdaySms(
+                                                      person,
+                                                      locale: locale,
+                                                    ),
                                                   )
                                               : null,
                                         ),
                                         IconButton.filledTonal(
-                                          tooltip: 'Poz',
+                                          tooltip: t.delete,
                                           icon: const Icon(Icons.delete_outline),
-                                          onPressed: () => _confirmDelete(person),
+                                          onPressed: () => _confirmDelete(
+                                            person,
+                                            t,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -233,22 +254,20 @@ class _PeopleListPageState extends State<PeopleListPage> {
     );
   }
 
-  Future<void> _confirmDelete(Person person) async {
+  Future<void> _confirmDelete(Person person, AppLocalizations t) async {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Pozmak?'),
-            content: Text(
-              '${person.name} maglumatlaryny pozmak isleýärsiňizmi?',
-            ),
+            title: Text(t.deleteQuestion),
+            content: Text(t.deleteConfirm(person.name)),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Goýbolsun'),
+                child: Text(t.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Poz'),
+                child: Text(t.delete),
               ),
             ],
           ),
@@ -272,7 +291,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
     return scheme.surfaceContainerHighest;
   }
 
-  Map<String, int> _buildStats(List<Person> people) {
+  Map<String, int> _buildStats(List<Person> people, AppLocalizations t) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final endOfWeek = today.add(Duration(days: 7 - today.weekday));
@@ -296,10 +315,10 @@ class _PeopleListPageState extends State<PeopleListPage> {
     }
 
     return {
-      'Şu gün': todayCount,
-      'Şu hepde': weekCount,
-      'Şu aý': monthCount,
-      'Jemi': people.length,
+      t.statToday: todayCount,
+      t.statWeek: weekCount,
+      t.statMonth: monthCount,
+      t.statTotal: people.length,
     };
   }
 
@@ -313,7 +332,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
     );
   }
 
-  Widget _buildSearchAndSort() {
+  Widget _buildSearchAndSort(AppLocalizations t) {
     return Card(
       elevation: 0,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -328,14 +347,14 @@ class _PeopleListPageState extends State<PeopleListPage> {
                 _query = value;
               }),
               decoration: InputDecoration(
-                labelText: 'Gözle',
-                hintText: 'Ady ýa-da telefon belgisi',
+                labelText: t.search,
+                hintText: t.searchHint,
                 prefixIcon: const Icon(Icons.search),
                 border: const OutlineInputBorder(),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Arassala',
+                        tooltip: t.clear,
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
@@ -348,24 +367,24 @@ class _PeopleListPageState extends State<PeopleListPage> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<_SortOption>(
-              value: _sort,
-              decoration: const InputDecoration(
-                labelText: 'Tertipleme',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.sort),
+              initialValue: _sort,
+              decoration: InputDecoration(
+                labelText: t.sort,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.sort),
               ),
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: _SortOption.name,
-                  child: Text('Ada görä'),
+                  child: Text(t.sortByName),
                 ),
                 DropdownMenuItem(
                   value: _SortOption.createdAt,
-                  child: Text('Goşulan senesine görä'),
+                  child: Text(t.sortByCreated),
                 ),
                 DropdownMenuItem(
                   value: _SortOption.upcomingBirthday,
-                  child: Text('Doglan güni ýakynlygyna görä'),
+                  child: Text(t.sortByUpcoming),
                 ),
               ],
               onChanged: (value) {
@@ -446,16 +465,6 @@ class _PeopleListPageState extends State<PeopleListPage> {
       age -= 1;
     }
     return age < 0 ? 0 : age;
-  }
-
-  String _daysUntilLabel(int daysUntil) {
-    if (daysUntil == 0) {
-      return 'Şu gün';
-    }
-    if (daysUntil == 1) {
-      return '1 gün galdy';
-    }
-    return '$daysUntil gün galdy';
   }
 }
 

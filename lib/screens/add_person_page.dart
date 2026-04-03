@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +7,9 @@ import '../models/person.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
 import '../services/theme_service.dart';
+import '../utils/app_localizations.dart';
+import '../utils/language_selector.dart';
+import '../utils/relationship_utils.dart';
 import 'people_list_page.dart';
 
 class AddPersonPage extends StatefulWidget {
@@ -26,13 +29,14 @@ class _AddPersonPageState extends State<AddPersonPage> {
   final _phoneController = TextEditingController();
 
   DateTime? _birthday;
-  String _relationship = 'Dost';
+  String _relationship = RelationshipUtils.friend;
   bool _actionCall = true;
   bool _actionMessage = true;
   bool _remindDayBefore = true;
   bool _remindHourBefore = true;
+  String _customMessage = '';
 
-  final _baseRelationships = const ['Dost', 'Maşgala', 'Işdeş', 'Başga'];
+  final _baseRelationships = RelationshipUtils.baseKeys;
 
   @override
   void initState() {
@@ -42,11 +46,12 @@ class _AddPersonPageState extends State<AddPersonPage> {
       _nameController.text = person.name;
       _phoneController.text = person.phone;
       _birthday = person.birthday;
-      _relationship = person.safeRelationship;
+      _relationship = RelationshipUtils.normalize(person.relationship);
       _actionCall = person.actionCall;
       _actionMessage = person.actionMessage;
       _remindDayBefore = person.remindDayBefore;
       _remindHourBefore = person.remindHourBefore;
+      _customMessage = person.customMessage ?? '';
     }
   }
 
@@ -74,12 +79,13 @@ class _AddPersonPageState extends State<AddPersonPage> {
   }
 
   Future<void> _savePerson() async {
+    final t = AppLocalizations.of(context);
     if (!_formKey.currentState!.validate()) {
       return;
     }
     if (_birthday == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Doglan gününi saýlaň.')),
+        SnackBar(content: Text(t.birthdayRequired)),
       );
       return;
     }
@@ -95,6 +101,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       actionMessage: _actionMessage,
       remindDayBefore: _remindDayBefore,
       remindHourBefore: _remindHourBefore,
+      customMessage: _customMessage.isEmpty ? null : _customMessage,
       createdAt: existing?.createdAt,
     );
 
@@ -105,10 +112,10 @@ class _AddPersonPageState extends State<AddPersonPage> {
       debugPrint('Save person failed: $error');
       debugPrintStack(stackTrace: stackTrace);
       if (!mounted) return;
+      final errorText =
+          widget.isEditing ? t.saveUpdatedReminderFail : t.saveCreatedReminderFail;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Adamy ýazga almak başartmady. Täzeden synanyşyň.'),
-        ),
+        SnackBar(content: Text(errorText)),
       );
       return;
     }
@@ -123,18 +130,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
     }
 
     if (!mounted) return;
+    final message = reminderScheduled
+        ? (widget.isEditing
+            ? t.saveUpdatedWithReminders
+            : t.saveCreatedWithReminders)
+        : (widget.isEditing
+            ? t.saveUpdatedReminderFail
+            : t.saveCreatedReminderFail);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          reminderScheduled
-              ? widget.isEditing
-                  ? 'Maglumatlar täzelendi we ýatlatmalar goýuldy.'
-                  : 'Adam ýazga alyndy we ýatlatmalar goýuldy.'
-              : widget.isEditing
-                  ? 'Maglumatlar täzelendi, ýöne ýatlatmalar başartmady. Debug logy barlaň.'
-                  : 'Adam ýazga alyndy, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
-        ),
-      ),
+      SnackBar(content: Text(message)),
     );
 
     if (widget.isEditing) {
@@ -146,7 +150,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       _nameController.clear();
       _phoneController.clear();
       _birthday = null;
-      _relationship = 'Dost';
+      _relationship = RelationshipUtils.friend;
       _actionCall = true;
       _actionMessage = true;
       _remindDayBefore = true;
@@ -155,15 +159,16 @@ class _AddPersonPageState extends State<AddPersonPage> {
   }
 
   Future<void> _pickFromContacts() async {
+    final t = AppLocalizations.of(context);
     if (!_contactsSupported) {
-      _showSnackBar('Kontaktlar diňe Android/iOS-da elýeterli.');
+      _showSnackBar(t.contactsNotSupported);
       return;
     }
 
     final status =
         await FlutterContacts.permissions.request(PermissionType.read);
     if (status != PermissionStatus.granted) {
-      _showSnackBar('Kontaktlara rugsat berilmedi.');
+      _showSnackBar(t.contactsPermissionDenied);
       return;
     }
 
@@ -175,7 +180,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       properties: {ContactProperty.name, ContactProperty.phone},
     );
     if (contact == null) {
-      _showSnackBar('Kontakt tapylmady.');
+      _showSnackBar(t.contactNotFound);
       return;
     }
 
@@ -183,7 +188,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
     final phone =
         contact.phones.isNotEmpty ? contact.phones.first.number : '';
     if (name.isEmpty && phone.isEmpty) {
-      _showSnackBar('Kontakt maglumatlary tapylmady.');
+      _showSnackBar(t.contactMissingData);
       return;
     }
 
@@ -239,28 +244,34 @@ class _AddPersonPageState extends State<AddPersonPage> {
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
+    final dateLocale = DateFormat.localeExists(locale.toLanguageTag())
+        ? locale.toLanguageTag()
+        : 'en';
     final birthdayText = _birthday == null
-        ? 'Doglan gününi saýla'
-        : DateFormat.yMMMMd().format(_birthday!);
+        ? t.pickBirthdayHint
+        : DateFormat.yMMMMd(dateLocale).format(_birthday!);
     final relationships = _buildRelationshipOptions();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isEditing ? 'Maglumatlary üýtget' : 'Doglan güni ýazga al'),
+        title: Text(widget.isEditing ? t.editPersonTitle : t.addPersonTitle),
         actions: [
+          const LanguageSelector(),
           ValueListenableBuilder<ThemeMode>(
             valueListenable: ThemeService.themeModeNotifier,
-            builder: (_, mode, __) {
+            builder: (_, mode, child) {
               final isDark = mode == ThemeMode.dark;
               return IconButton(
-                tooltip: isDark ? 'Açyk tema' : 'Garaňky tema',
+                tooltip: isDark ? t.lightThemeTooltip : t.darkThemeTooltip,
                 onPressed: ThemeService.toggleTheme,
                 icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
               );
             },
           ),
           IconButton(
-            tooltip: 'Adamlar sanawy',
+            tooltip: t.peopleListTooltip,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const PeopleListPage()),
@@ -289,11 +300,11 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         Theme.of(context)
                             .colorScheme
                             .primaryContainer
-                            .withOpacity(0.9),
+                            .withValues(alpha: 0.9),
                         Theme.of(context)
                             .colorScheme
                             .secondaryContainer
-                            .withOpacity(0.9),
+                            .withValues(alpha: 0.9),
                       ],
                     ),
                   ),
@@ -312,16 +323,16 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Täze adam goş',
-                              style: TextStyle(
+                            Text(
+                              t.newPersonHeader,
+                              style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Doglan günlerini unutmazlyk üçin maglumatlary giriziň.',
+                              t.newPersonSubtitle,
                               style: TextStyle(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -338,15 +349,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 FilledButton.tonalIcon(
                   onPressed: _pickFromContacts,
                   icon: const Icon(Icons.contacts),
-                  label: const Text('Kontaktdan saýla'),
+                  label: Text(t.pickFromContacts),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Adam maglumatlary',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  t.personDetails,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Card(
@@ -362,15 +373,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
                       children: [
                         TextFormField(
                           controller: _nameController,
-                          decoration: const InputDecoration(
-                            labelText: 'Ady',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.person_outline),
+                          decoration: InputDecoration(
+                            labelText: t.name,
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.person_outline),
                           ),
                           textInputAction: TextInputAction.next,
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Ady hökmany.';
+                              return t.nameRequired;
                             }
                             return null;
                           },
@@ -378,15 +389,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _phoneController,
-                          decoration: const InputDecoration(
-                            labelText: 'Telefon belgisi',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.phone_outlined),
+                          decoration: InputDecoration(
+                            labelText: t.phone,
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.phone_outlined),
                           ),
                           keyboardType: TextInputType.phone,
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Telefon belgisi hökmany.';
+                              return t.phoneRequired;
                             }
                             return null;
                           },
@@ -395,10 +406,10 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         InkWell(
                           onTap: _pickBirthday,
                           child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Doglan güni',
-                              border: OutlineInputBorder(),
-                              prefixIcon: Icon(Icons.calendar_month),
+                            decoration: InputDecoration(
+                              labelText: t.birthday,
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.calendar_month),
                             ),
                             child: Align(
                               alignment: Alignment.centerLeft,
@@ -409,16 +420,18 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: _relationship,
-                          decoration: const InputDecoration(
-                            labelText: 'Gatnaşyk',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.group_outlined),
+                          decoration: InputDecoration(
+                            labelText: t.relationship,
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.group_outlined),
                           ),
                           items: relationships
                               .map(
                                 (rel) => DropdownMenuItem(
                                   value: rel,
-                                  child: Text(rel),
+                                  child: Text(
+                                    RelationshipUtils.label(rel, t),
+                                  ),
                                 ),
                               )
                               .toList(),
@@ -434,9 +447,9 @@ class _AddPersonPageState extends State<AddPersonPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Doglan gününde ýerine ýetirilmeli işler',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  t.actionsOnBirthday,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Card(
@@ -452,7 +465,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                       children: [
                         CheckboxListTile(
                           value: _actionCall,
-                          title: const Text('Bu adama jaň et'),
+                          title: Text(t.actionCall),
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero,
                           onChanged: (value) {
@@ -464,7 +477,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         ),
                         CheckboxListTile(
                           value: _actionMessage,
-                          title: const Text('Habar iber'),
+                          title: Text(t.actionMessage),
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero,
                           onChanged: (value) {
@@ -479,11 +492,66 @@ class _AddPersonPageState extends State<AddPersonPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Ýatlatmalar',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  t.reminders,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
+                Card(
+                  elevation: 0,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.customMessageLabel,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          t.customMessageHelper,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          initialValue: _customMessage,
+                          maxLines: 3,
+                          decoration: InputDecoration(
+                            hintText: t.customMessageHint,
+                            border: const OutlineInputBorder(),
+                            suffixIcon: _customMessage.isEmpty
+                                ? null
+                                : IconButton(
+                                    icon: const Icon(Icons.clear),
+                                    tooltip: t.clear,
+                                    onPressed: () {
+                                      setState(() {
+                                        _customMessage = '';
+                                      });
+                                    },
+                                  ),
+                          ),
+                          onChanged: (value) {
+                            setState(() {
+                              _customMessage = value;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Card(
                   elevation: 0,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -497,7 +565,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                       children: [
                         CheckboxListTile(
                           value: _remindDayBefore,
-                          title: const Text('1 gün öň'),
+                          title: Text(t.remindDayBefore),
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero,
                           onChanged: (value) {
@@ -509,7 +577,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         ),
                         CheckboxListTile(
                           value: _remindHourBefore,
-                          title: const Text('1 sagat öň'),
+                          title: Text(t.remindHourBefore),
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero,
                           onChanged: (value) {
@@ -526,8 +594,14 @@ class _AddPersonPageState extends State<AddPersonPage> {
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _savePerson,
-                  icon: Icon(widget.isEditing ? Icons.check_circle_outline : Icons.save_outlined),
-                  label: Text(widget.isEditing ? 'Üýtgetmeleri ýatda sakla' : 'Adamy ýazga al'),
+                  icon: Icon(
+                    widget.isEditing
+                        ? Icons.check_circle_outline
+                        : Icons.save_outlined,
+                  ),
+                  label: Text(
+                    widget.isEditing ? t.saveChanges : t.savePerson,
+                  ),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),

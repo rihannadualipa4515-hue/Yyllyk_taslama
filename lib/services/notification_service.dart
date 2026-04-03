@@ -7,6 +7,8 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/person.dart' as model;
+import '../services/language_service.dart';
+import '../utils/app_localizations.dart';
 import '../utils/messages.dart';
 import 'action_launcher.dart';
 
@@ -16,8 +18,6 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
 
   static const String _channelId = 'birthday_reminders';
-  static const String _channelName = 'Doglan gün ýatlatmalary';
-  static const String _channelDesc = 'Gelýän doglan günleri üçin ýatlatmalar';
 
   static const int _baseHour = 9;
   static const int _baseMinute = 0;
@@ -55,6 +55,9 @@ class NotificationService {
     await init();
     await cancelForPerson(person);
 
+    final locale = LanguageService.localeNotifier.value;
+    final t = AppLocalizations.fromLocale(locale);
+
     final nextDate = _nextBirthdayDate(person.birthday, DateTime.now());
     final baseTime = DateTime(
       nextDate.year,
@@ -69,21 +72,25 @@ class NotificationService {
       'name': person.name,
       'phone': person.phone,
       'relationship': person.relationship,
+      'customMessage': person.customMessage,
     });
 
     final actions = <AndroidNotificationAction>[];
     if (person.actionCall) {
-      actions.add(const AndroidNotificationAction('call', 'Jaň et'));
+      actions.add(AndroidNotificationAction('call', t.call));
     }
     if (person.actionMessage) {
-      actions.add(const AndroidNotificationAction('message', 'Habar iber'));
+      actions.add(AndroidNotificationAction('message', t.sendMessage));
     }
+
+    final channelName = t.notificationChannelName;
+    final channelDesc = t.notificationChannelDescription;
 
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,
-        _channelName,
-        channelDescription: _channelDesc,
+        channelName,
+        channelDescription: channelDesc,
         importance: Importance.max,
         priority: Priority.high,
         category: AndroidNotificationCategory.reminder,
@@ -94,8 +101,8 @@ class NotificationService {
     await _scheduleIfFuture(
       id: _notificationId(person, 0),
       when: baseTime,
-      title: 'Şu gün doglan güni',
-      body: buildBirthdayNotificationBody(person),
+      title: t.notificationTodayTitle,
+      body: buildBirthdayNotificationBody(person, locale: locale),
       details: details,
       payload: payload,
     );
@@ -104,8 +111,12 @@ class NotificationService {
       await _scheduleIfFuture(
         id: _notificationId(person, 1),
         when: baseTime.subtract(const Duration(days: 1)),
-        title: 'Doglan gün ýatlatmasy',
-        body: buildReminderBody(person, whenLabel: 'ertir'),
+        title: t.notificationReminderTitle,
+        body: buildReminderBody(
+          person,
+          whenLabel: t.whenTomorrow,
+          locale: locale,
+        ),
         details: details,
         payload: payload,
       );
@@ -115,8 +126,12 @@ class NotificationService {
       await _scheduleIfFuture(
         id: _notificationId(person, 2),
         when: baseTime.subtract(const Duration(hours: 1)),
-        title: 'Doglan gün ýatlatmasy',
-        body: buildReminderBody(person, whenLabel: '1 sagatdan soň'),
+        title: t.notificationReminderTitle,
+        body: buildReminderBody(
+          person,
+          whenLabel: t.whenInHour,
+          locale: locale,
+        ),
         details: details,
         payload: payload,
       );
@@ -220,8 +235,10 @@ class NotificationService {
           actionMessage: true,
           remindDayBefore: true,
           remindHourBefore: true,
+          customMessage: (data['customMessage'] as String?) ?? '',
         );
-        await launchSms(phone, buildBirthdaySms(person));
+        final locale = LanguageService.localeNotifier.value;
+        await launchSms(phone, buildBirthdaySms(person, locale: locale));
       }
       return;
     }
@@ -241,4 +258,3 @@ class NotificationService {
     }
   }
 }
-

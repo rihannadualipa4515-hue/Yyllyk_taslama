@@ -1,26 +1,40 @@
-﻿import '../models/person.dart';
+import 'package:flutter/material.dart';
 
-String buildBirthdayNotificationBody(Person person) {
-  return 'Salam! Şu gün siziň ${person.safeRelationship.toLowerCase()} ${person.name}-iň doglan güni. Gutlaň!';
+import '../models/person.dart';
+import '../utils/app_localizations.dart';
+import '../utils/relationship_utils.dart';
+
+AppLocalizations _tForLocale(Locale locale) =>
+    AppLocalizations.fromLocale(locale);
+
+String buildBirthdayNotificationBody(
+  Person person, {
+  required Locale locale,
+}) {
+  final t = _tForLocale(locale);
+  final rel = RelationshipUtils.label(person.relationshipKey, t).toLowerCase();
+  return t.birthdayNotificationBody(rel, person.name);
 }
 
-String buildBirthdaySms(Person person) {
-  final rel = person.safeRelationship.trim().toLowerCase();
-  if (rel == 'maşgala') {
-    return 'Doglan günüň gutly bolsun, ${person.name}! Maşgalamyzda bolup bereniň üçin örän minnetdar. Söýgi, saglyk we ajaýyp ýyl arzuw edýärin.';
+String buildBirthdaySms(
+  Person person, {
+  required Locale locale,
+}) {
+  final t = _tForLocale(locale);
+  final custom = person.customMessage?.trim();
+  if (custom != null && custom.isNotEmpty) {
+    // Simple variable replacement.
+    return custom.replaceAll('{name}', person.name);
   }
-  if (rel == 'işdeş') {
-    return 'Doglan günüň gutly bolsun, ${person.name}! Size gowy gün we ajaýyp ýyl arzuw edýärin. Baýramyňyzy lezzetde geçiriň!';
-  }
-  if (rel == 'dost') {
-    return 'Doglan günüň gutly bolsun, ${person.name}! Günüň şatlyk, gülki we halaýan zatlaryň bilen doly bolsun.';
-  }
-  if (rel == 'başga') {
-    return 'Doglan günüň gutly bolsun, ${person.name}! Size şat gün we ajaýyp ýyl arzuw edýärin.';
-  }
-  return 'Doglan günüň gutly bolsun, ${person.name}! Size saglyk, şatlyk we hemişe owadan pursatlar arzuw edýärin.';
+  final key = RelationshipUtils.normalize(person.relationship);
+  return t.birthdaySms(key, person.name);
 }
 
-String buildReminderBody(Person person, {required String whenLabel}) {
-  return 'Ýatlatma: ${person.name}-iň doglan güni $whenLabel.';
+String buildReminderBody(
+  Person person, {
+  required String whenLabel,
+  required Locale locale,
+}) {
+  final t = _tForLocale(locale);
+  return t.reminderBody(person.name, whenLabel);
 }

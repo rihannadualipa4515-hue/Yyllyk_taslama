@@ -1,4 +1,6 @@
-﻿class Person {
+import '../utils/relationship_utils.dart';
+
+class Person {
   Person({
     required this.id,
     required this.name,
@@ -9,6 +11,7 @@
     required this.actionMessage,
     required this.remindDayBefore,
     required this.remindHourBefore,
+    this.customMessage,
     int? createdAt,
   }) : createdAt = createdAt ?? id;
 
@@ -21,7 +24,11 @@
   final bool actionMessage;
   final bool remindDayBefore;
   final bool remindHourBefore;
+  final String? customMessage;
   final int createdAt;
+
+  /// Normalized relationship key (friend/family/colleague/other) for translation.
+  String get relationshipKey => RelationshipUtils.normalize(relationship);
 
   Map<String, dynamic> toMap() {
     return {
@@ -34,6 +41,7 @@
       'actionMessage': actionMessage,
       'remindDayBefore': remindDayBefore,
       'remindHourBefore': remindHourBefore,
+      'customMessage': customMessage,
       'createdAt': createdAt,
     };
   }
@@ -59,26 +67,24 @@
       actionMessage: (map['actionMessage'] as bool?) ?? true,
       remindDayBefore: (map['remindDayBefore'] as bool?) ?? true,
       remindHourBefore: (map['remindHourBefore'] as bool?) ?? true,
+      customMessage: (map['customMessage'] as String?) ?? (map['custom_message'] as String?),
       createdAt: readInt(map['createdAt'], fallback: id),
     );
   }
 
   String get safeRelationship {
-    final value = relationship.trim();
-    if (value.isEmpty) {
-      return 'Dost';
-    }
-    switch (value.toLowerCase()) {
-      case 'friend':
+    final key = relationshipKey;
+    switch (key) {
+      case RelationshipUtils.friend:
         return 'Dost';
-      case 'family':
+      case RelationshipUtils.family:
         return 'Maşgala';
-      case 'colleague':
+      case RelationshipUtils.colleague:
         return 'Işdeş';
-      case 'other':
+      case RelationshipUtils.other:
         return 'Başga';
       default:
-        return value;
+        return key;
     }
   }
 }
