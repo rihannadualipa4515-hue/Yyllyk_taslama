@@ -6,6 +6,7 @@ import '../models/person.dart';
 import '../services/action_launcher.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
+import '../services/theme_service.dart';
 import '../utils/messages.dart';
 import 'add_person_page.dart';
 
@@ -34,6 +35,19 @@ class _PeopleListPageState extends State<PeopleListPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ýazga alnan adamlar'),
+        actions: [
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeService.themeModeNotifier,
+            builder: (_, mode, __) {
+              final isDark = mode == ThemeMode.dark;
+              return IconButton(
+                tooltip: isDark ? 'Açyk tema' : 'Garaňky tema',
+                onPressed: ThemeService.toggleTheme,
+                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+              );
+            },
+          ),
+        ],
       ),
       body: FutureBuilder<void>(
         future: PersonStore.ensureOpen(),
@@ -101,6 +115,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                   _daysUntilBirthday(person.birthday, now);
                               final age = _calculateAge(person.birthday, now);
                               final daysLabel = _daysUntilLabel(daysUntil);
+                              final tint = _proximityTint(daysUntil, context);
                               return Dismissible(
                                 key: ValueKey(person.id),
                                 direction: DismissDirection.endToStart,
@@ -126,11 +141,10 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                   ),
                                 ),
                                 onDismissed: (_) async {
-                                  await NotificationService.instance
-                                      .cancelForPerson(person);
-                                  await PersonStore.delete(person.id);
+                                  await _deletePerson(person);
                                 },
                                 child: Card(
+                                  color: tint,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
                                   ),
@@ -197,6 +211,11 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                                   )
                                               : null,
                                         ),
+                                        IconButton.filledTonal(
+                                          tooltip: 'Poz',
+                                          icon: const Icon(Icons.delete_outline),
+                                          onPressed: () => _confirmDelete(person),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -212,6 +231,45 @@ class _PeopleListPageState extends State<PeopleListPage> {
         },
       ),
     );
+  }
+
+  Future<void> _confirmDelete(Person person) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Pozmak?'),
+            content: Text(
+              '${person.name} maglumatlaryny pozmak isleýärsiňizmi?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Goýbolsun'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Poz'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+
+    if (!confirmed) return;
+    await _deletePerson(person);
+  }
+
+  Future<void> _deletePerson(Person person) async {
+    await NotificationService.instance.cancelForPerson(person);
+    await PersonStore.delete(person.id);
+  }
+
+  Color _proximityTint(int daysUntil, BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (daysUntil == 0) return scheme.errorContainer;
+    if (daysUntil <= 7) return scheme.primaryContainer;
+    if (daysUntil <= 30) return scheme.secondaryContainer;
+    return scheme.surfaceContainerHighest;
   }
 
   Map<String, int> _buildStats(List<Person> people) {

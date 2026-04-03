@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/person.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
+import '../services/theme_service.dart';
 import 'people_list_page.dart';
 
 class AddPersonPage extends StatefulWidget {
@@ -247,6 +248,17 @@ class _AddPersonPageState extends State<AddPersonPage> {
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Maglumatlary üýtget' : 'Doglan güni ýazga al'),
         actions: [
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeService.themeModeNotifier,
+            builder: (_, mode, __) {
+              final isDark = mode == ThemeMode.dark;
+              return IconButton(
+                tooltip: isDark ? 'Açyk tema' : 'Garaňky tema',
+                onPressed: ThemeService.toggleTheme,
+                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Adamlar sanawy',
             onPressed: () {
