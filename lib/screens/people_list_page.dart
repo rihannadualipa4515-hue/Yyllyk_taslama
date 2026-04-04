@@ -6,12 +6,11 @@ import '../models/person.dart';
 import '../services/action_launcher.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
-import '../services/theme_service.dart';
 import '../utils/app_localizations.dart';
-import '../utils/language_selector.dart';
 import '../utils/messages.dart';
 import '../utils/relationship_utils.dart';
 import 'add_person_page.dart';
+import 'settings_page.dart';
 
 enum _SortOption { name, createdAt, upcomingBirthday }
 
@@ -24,11 +23,13 @@ class PeopleListPage extends StatefulWidget {
 
 class _PeopleListPageState extends State<PeopleListPage> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   String _query = '';
   _SortOption _sort = _SortOption.name;
 
   @override
   void dispose() {
+    _searchFocus.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -45,15 +46,12 @@ class _PeopleListPageState extends State<PeopleListPage> {
       appBar: AppBar(
         title: Text(t.peopleListTitle),
         actions: [
-          const LanguageSelector(),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: ThemeService.themeModeNotifier,
-            builder: (_, mode, child) {
-              final isDark = mode == ThemeMode.dark;
-              return IconButton(
-                tooltip: isDark ? t.lightThemeTooltip : t.darkThemeTooltip,
-                onPressed: ThemeService.toggleTheme,
-                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+          IconButton(
+            tooltip: t.settingsTitle,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsPage()),
               );
             },
           ),
@@ -178,8 +176,9 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                             : '?',
                                       ),
                                     ),
-                                    title: Text(
-                                      person.name,
+                                    title: _HighlightedText(
+                                      text: person.name,
+                                      query: _query,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -192,6 +191,10 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                       birthdayLabel: birthday,
                                       ageLabel: t.ageLabel(age),
                                       daysUntilLabel: daysLabel,
+                                      phoneLabel: _query.trim().isEmpty
+                                          ? null
+                                          : person.phone,
+                                      query: _query,
                                     ),
                                     trailing: Wrap(
                                       spacing: 6,
@@ -323,12 +326,19 @@ class _PeopleListPageState extends State<PeopleListPage> {
   }
 
   Widget _buildStatsRow(Map<String, int> stats) {
+    final iconMap = {
+      AppLocalizations.of(context).statToday: Icons.wb_sunny_outlined,
+      AppLocalizations.of(context).statWeek: Icons.view_week_outlined,
+      AppLocalizations.of(context).statMonth: Icons.calendar_month_outlined,
+      AppLocalizations.of(context).statTotal: Icons.people_outline,
+    };
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: stats.entries
-          .map((entry) => _StatCard(label: entry.key, value: entry.value))
-          .toList(),
+      children: stats.entries.map((entry) {
+        final icon = iconMap[entry.key] ?? Icons.leaderboard_outlined;
+        return _StatCard(label: entry.key, value: entry.value, icon: icon);
+      }).toList(),
     );
   }
 
@@ -343,6 +353,8 @@ class _PeopleListPageState extends State<PeopleListPage> {
           children: [
             TextField(
               controller: _searchController,
+              focusNode: _searchFocus,
+              autofocus: true,
               onChanged: (value) => setState(() {
                 _query = value;
               }),
@@ -472,10 +484,12 @@ class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
     required this.value,
+    required this.icon,
   });
 
   final String label;
   final int value;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -490,12 +504,20 @@ class _StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
+            Row(
+              children: [
+                Icon(icon,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 6),
             Text(
@@ -518,12 +540,16 @@ class _PersonMeta extends StatelessWidget {
     required this.birthdayLabel,
     required this.ageLabel,
     required this.daysUntilLabel,
+    required this.query,
+    this.phoneLabel,
   });
 
   final String relationship;
   final String birthdayLabel;
   final String ageLabel;
   final String daysUntilLabel;
+  final String? phoneLabel;
+  final String query;
 
   @override
   Widget build(BuildContext context) {
@@ -539,14 +565,21 @@ class _PersonMeta extends StatelessWidget {
             children: [
               _MetaItem(
                 icon: Icons.group_outlined,
-                label: relationship,
-                color: color,
+                child: Text(relationship, style: TextStyle(color: color)),
               ),
               _MetaItem(
                 icon: Icons.calendar_month,
-                label: birthdayLabel,
-                color: color,
+                child: Text(birthdayLabel, style: TextStyle(color: color)),
               ),
+              if (phoneLabel != null && phoneLabel!.isNotEmpty)
+                _MetaItem(
+                  icon: Icons.phone,
+                  child: _HighlightedText(
+                    text: phoneLabel!,
+                    query: query,
+                    style: TextStyle(color: color),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 4),
@@ -556,13 +589,11 @@ class _PersonMeta extends StatelessWidget {
             children: [
               _MetaItem(
                 icon: Icons.timelapse_outlined,
-                label: daysUntilLabel,
-                color: color,
+                child: Text(daysUntilLabel, style: TextStyle(color: color)),
               ),
               _MetaItem(
                 icon: Icons.cake_outlined,
-                label: ageLabel,
-                color: color,
+                child: Text(ageLabel, style: TextStyle(color: color)),
               ),
             ],
           ),
@@ -575,26 +606,76 @@ class _PersonMeta extends StatelessWidget {
 class _MetaItem extends StatelessWidget {
   const _MetaItem({
     required this.icon,
-    required this.label,
-    required this.color,
+    required this.child,
   });
 
   final IconData icon;
-  final String label;
-  final Color color;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: color),
+        Icon(icon, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(color: color),
-        ),
+        child,
       ],
+    );
+  }
+}
+
+class _HighlightedText extends StatelessWidget {
+  const _HighlightedText({
+    required this.text,
+    required this.query,
+    this.style,
+  });
+
+  final String text;
+  final String query;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      return Text(text, style: style);
+    }
+
+    final lowerText = text.toLowerCase();
+    final lowerQuery = trimmed.toLowerCase();
+    final spans = <TextSpan>[];
+    var start = 0;
+    while (true) {
+      final index = lowerText.indexOf(lowerQuery, start);
+      if (index < 0) {
+        spans.add(TextSpan(text: text.substring(start)));
+        break;
+      }
+      if (index > start) {
+        spans.add(TextSpan(text: text.substring(start, index)));
+      }
+      spans.add(
+        TextSpan(
+          text: text.substring(index, index + lowerQuery.length),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+      start = index + lowerQuery.length;
+      if (start >= text.length) break;
+    }
+
+    return RichText(
+      text: TextSpan(
+        style: style ?? DefaultTextStyle.of(context).style,
+        children: spans,
+      ),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }

@@ -9,18 +9,13 @@ class AppLocalizations {
 
   final Locale locale;
 
-  static const supportedLocales = [
-    Locale('en'),
-    Locale('ru'),
-    Locale('tk'),
-  ];
+  static const supportedLocales = [Locale('en'), Locale('ru'), Locale('tk')];
 
   static AppLocalizations of(BuildContext context) {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static AppLocalizations fromLocale(Locale locale) =>
-      AppLocalizations(locale);
+  static AppLocalizations fromLocale(Locale locale) => AppLocalizations(locale);
 
   static const _values = {
     'en': {
@@ -31,8 +26,7 @@ class AppLocalizations {
       'darkThemeTooltip': 'Dark theme',
       'peopleListTooltip': 'Saved people',
       'newPersonHeader': 'Add a new person',
-      'newPersonSubtitle':
-          'Enter details so you never miss their birthday.',
+      'newPersonSubtitle': 'Enter details so you never miss their birthday.',
       'pickFromContacts': 'Pick from contacts',
       'personDetails': 'Person details',
       'name': 'Name',
@@ -88,16 +82,25 @@ class AppLocalizations {
       'sendMessage': 'Send message',
       'ageSuffix': 'yrs',
       'notificationChannelName': 'Birthday reminders',
-      'notificationChannelDescription':
-          'Reminders for upcoming birthdays',
+      'notificationChannelDescription': 'Reminders for upcoming birthdays',
       'notificationTodayTitle': 'Birthday today',
       'notificationReminderTitle': 'Birthday reminder',
       'whenTomorrow': 'tomorrow',
       'whenInHour': 'in 1 hour',
       'changeLanguage': 'Change language',
+      'settingsTitle': 'Settings',
+      'appearance': 'Appearance',
+      'themeLight': 'Light',
+      'themeDark': 'Dark',
+      'themeSystem': 'System default',
+      'language': 'Language',
       'languageEnglish': 'English',
       'languageRussian': 'Русский',
       'languageTurkmen': 'Türkmençe',
+      'notificationTimes': 'Notification times',
+      'timeSlot1': 'Morning reminder',
+      'timeSlot2': 'Midday reminder',
+      'timeSlot3': 'Evening reminder',
       'relationshipFriend': 'Friend',
       'relationshipFamily': 'Family',
       'relationshipColleague': 'Colleague',
@@ -132,18 +135,16 @@ class AppLocalizations {
       'customMessageLabel': 'Своя SMS',
       'customMessageHelper':
           'Необязательно. Используйте {name} для имени. Если пусто, берётся шаблон по умолчанию.',
-      'customMessageHint': 'например: С днём рождения, {name}! До встречи вечером.',
+      'customMessageHint':
+          'например: С днём рождения, {name}! До встречи вечером.',
       'savePerson': 'Сохранить',
       'saveChanges': 'Сохранить изменения',
-      'contactsNotSupported':
-          'Контакты доступны только на Android/iOS.',
+      'contactsNotSupported': 'Контакты доступны только на Android/iOS.',
       'contactsPermissionDenied': 'Доступ к контактам запрещён.',
       'contactNotFound': 'Контакт не найден.',
       'contactMissingData': 'Нет данных контакта.',
-      'saveUpdatedWithReminders':
-          'Обновлено, напоминания запланированы.',
-      'saveCreatedWithReminders':
-          'Сохранено, напоминания запланированы.',
+      'saveUpdatedWithReminders': 'Обновлено, напоминания запланированы.',
+      'saveCreatedWithReminders': 'Сохранено, напоминания запланированы.',
       'saveUpdatedReminderFail':
           'Обновлено, но напоминания не созданы. Проверьте логи.',
       'saveCreatedReminderFail':
@@ -178,9 +179,19 @@ class AppLocalizations {
       'whenTomorrow': 'завтра',
       'whenInHour': 'через 1 час',
       'changeLanguage': 'Сменить язык',
+      'settingsTitle': 'Настройки',
+      'appearance': 'Внешний вид',
+      'themeLight': 'Светлая',
+      'themeDark': 'Тёмная',
+      'themeSystem': 'Системная',
+      'language': 'Язык',
       'languageEnglish': 'English',
       'languageRussian': 'Русский',
       'languageTurkmen': 'Türkmençe',
+      'notificationTimes': 'Время напоминаний',
+      'timeSlot1': 'Утреннее напоминание',
+      'timeSlot2': 'Дневное напоминание',
+      'timeSlot3': 'Вечернее напоминание',
       'relationshipFriend': 'Друг',
       'relationshipFamily': 'Семья',
       'relationshipColleague': 'Коллега',
@@ -219,15 +230,13 @@ class AppLocalizations {
       'customMessageHint': 'mysal: Doglan günüň gutly bolsun, {name}!',
       'savePerson': 'Adamy ýazga al',
       'saveChanges': 'Üýtgetmeleri ýatda sakla',
-      'contactsNotSupported':
-          'Kontaktlar diňe Android/iOS-da elýeterli.',
+      'contactsNotSupported': 'Kontaktlar diňe Android/iOS-da elýeterli.',
       'contactsPermissionDenied': 'Kontaktlara rugsat berilmedi.',
       'contactNotFound': 'Kontakt tapylmady.',
       'contactMissingData': 'Kontakt maglumatlary tapylmady.',
       'saveUpdatedWithReminders':
           'Maglumatlar täzelendi we ýatlatmalar goýuldy.',
-      'saveCreatedWithReminders':
-          'Adam ýazga alyndy we ýatlatmalar goýuldy.',
+      'saveCreatedWithReminders': 'Adam ýazga alyndy we ýatlatmalar goýuldy.',
       'saveUpdatedReminderFail':
           'Maglumatlar täzelendi, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
       'saveCreatedReminderFail':
@@ -262,9 +271,19 @@ class AppLocalizations {
       'whenTomorrow': 'ertir',
       'whenInHour': '1 sagatdan soň',
       'changeLanguage': 'Dili üýtget',
+      'settingsTitle': 'Sazlamalar',
+      'appearance': 'Görünüş',
+      'themeLight': 'Açyk',
+      'themeDark': 'Garaňky',
+      'themeSystem': 'Ulgamlyk',
+      'language': 'Dil',
       'languageEnglish': 'English',
       'languageRussian': 'Русский',
       'languageTurkmen': 'Türkmençe',
+      'notificationTimes': 'Bildiriş wagty (3 sapar)',
+      'timeSlot1': 'Irden ýatlatma',
+      'timeSlot2': 'Öýlän ýatlatma',
+      'timeSlot3': 'Agşam ýatlatma',
       'relationshipFriend': 'Dost',
       'relationshipFamily': 'Maşgala',
       'relationshipColleague': 'Işdeş',
@@ -274,9 +293,7 @@ class AppLocalizations {
   };
 
   String _string(String key) {
-    return _values[locale.languageCode]?[key] ??
-        _values['en']![key] ??
-        key;
+    return _values[locale.languageCode]?[key] ?? _values['en']![key] ?? key;
   }
 
   // Basic getters
@@ -313,10 +330,8 @@ class AppLocalizations {
   String get contactsPermissionDenied => _string('contactsPermissionDenied');
   String get contactNotFound => _string('contactNotFound');
   String get contactMissingData => _string('contactMissingData');
-  String get saveUpdatedWithReminders =>
-      _string('saveUpdatedWithReminders');
-  String get saveCreatedWithReminders =>
-      _string('saveCreatedWithReminders');
+  String get saveUpdatedWithReminders => _string('saveUpdatedWithReminders');
+  String get saveCreatedWithReminders => _string('saveCreatedWithReminders');
   String get saveUpdatedReminderFail => _string('saveUpdatedReminderFail');
   String get saveCreatedReminderFail => _string('saveCreatedReminderFail');
   String get peopleListTitle => _string('peopleListTitle');
@@ -345,14 +360,33 @@ class AppLocalizations {
   String get notificationChannelDescription =>
       _string('notificationChannelDescription');
   String get notificationTodayTitle => _string('notificationTodayTitle');
-  String get notificationReminderTitle =>
-      _string('notificationReminderTitle');
+  String get notificationReminderTitle => _string('notificationReminderTitle');
   String get whenTomorrow => _string('whenTomorrow');
   String get whenInHour => _string('whenInHour');
   String get changeLanguage => _string('changeLanguage');
+  String get settingsTitle => _string('settingsTitle');
+  String get appearance => _string('appearance');
+  String get themeLight => _string('themeLight');
+  String get themeDark => _string('themeDark');
+  String get themeSystem => _string('themeSystem');
+  String get language => _string('language');
   String get languageEnglish => _string('languageEnglish');
   String get languageRussian => _string('languageRussian');
   String get languageTurkmen => _string('languageTurkmen');
+  String get notificationTimes => _string('notificationTimes');
+  String timeSlot(int index) {
+    switch (index) {
+      case 1:
+        return _string('timeSlot1');
+      case 2:
+        return _string('timeSlot2');
+      case 3:
+        return _string('timeSlot3');
+      default:
+        return _string('timeSlot1');
+    }
+  }
+
   String get relationshipFriend => _string('relationshipFriend');
   String get relationshipFamily => _string('relationshipFamily');
   String get relationshipColleague => _string('relationshipColleague');
@@ -503,9 +537,9 @@ class _AppLocalizationsDelegate
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      AppLocalizations.supportedLocales
-          .any((l) => l.languageCode == locale.languageCode);
+  bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any(
+    (l) => l.languageCode == locale.languageCode,
+  );
 
   @override
   Future<AppLocalizations> load(Locale locale) async {

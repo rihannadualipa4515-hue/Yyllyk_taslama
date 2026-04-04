@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../models/person.dart' as model;
 import '../services/language_service.dart';
+import '../services/settings_service.dart';
 import '../utils/app_localizations.dart';
 import '../utils/messages.dart';
 import 'action_launcher.dart';
@@ -19,8 +20,10 @@ class NotificationService {
 
   static const String _channelId = 'birthday_reminders';
 
-  static const int _baseHour = 9;
   static const int _baseMinute = 0;
+  static const int _todaySlots = 3;
+  static const int _offsetDayBefore = 90;
+  static const int _offsetHourBefore = 91;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -44,7 +47,8 @@ class NotificationService {
 
     await _plugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.requestNotificationsPermission();
 
     _initialized = true;
@@ -59,21 +63,19 @@ class NotificationService {
     final t = AppLocalizations.fromLocale(locale);
 
     final nextDate = _nextBirthdayDate(person.birthday, DateTime.now());
-    final baseTime = DateTime(
-      nextDate.year,
-      nextDate.month,
-      nextDate.day,
-      _baseHour,
-      _baseMinute,
-    );
+    final hours = SettingsService.notificationHoursNotifier.value;
+    final todayHours = hours.isNotEmpty
+        ? hours
+        : SettingsService.defaultNotificationHours;
 
-    final payload = jsonEncode({
+    final payloadBase = {
       'id': person.id,
       'name': person.name,
       'phone': person.phone,
       'relationship': person.relationship,
       'customMessage': person.customMessage,
-    });
+      'date': _dateKey(nextDate),
+    };
 
     final actions = <AndroidNotificationAction>[];
     if (person.actionCall) {
@@ -98,19 +100,38 @@ class NotificationService {
       ),
     );
 
-    await _scheduleIfFuture(
-      id: _notificationId(person, 0),
-      when: baseTime,
-      title: t.notificationTodayTitle,
-      body: buildBirthdayNotificationBody(person, locale: locale),
-      details: details,
-      payload: payload,
-    );
+    // Up to three notifications during the birthday date.
+    for (var i = 0; i < todayHours.length && i < _todaySlots; i++) {
+      final when = DateTime(
+        nextDate.year,
+        nextDate.month,
+        nextDate.day,
+        todayHours[i],
+        _baseMinute,
+      );
+      await _scheduleIfFuture(
+        id: _notificationId(person, i),
+        when: when,
+        title: t.notificationTodayTitle,
+        body: buildBirthdayNotificationBody(person, locale: locale),
+        details: details,
+        payload: jsonEncode({...payloadBase, 'type': 'day-of', 'offset': i}),
+      );
+    }
 
     if (person.remindDayBefore) {
+      final firstHour = todayHours.isNotEmpty
+          ? todayHours.first
+          : SettingsService.defaultNotificationHours.first;
       await _scheduleIfFuture(
-        id: _notificationId(person, 1),
-        when: baseTime.subtract(const Duration(days: 1)),
+        id: _notificationId(person, _offsetDayBefore),
+        when: DateTime(
+          nextDate.year,
+          nextDate.month,
+          nextDate.day,
+          firstHour,
+          _baseMinute,
+        ).subtract(const Duration(days: 1)),
         title: t.notificationReminderTitle,
         body: buildReminderBody(
           person,
@@ -118,14 +139,27 @@ class NotificationService {
           locale: locale,
         ),
         details: details,
-        payload: payload,
+        payload: jsonEncode({
+          ...payloadBase,
+          'type': 'day-before',
+          'offset': _offsetDayBefore,
+        }),
       );
     }
 
     if (person.remindHourBefore) {
+      final firstHour = todayHours.isNotEmpty
+          ? todayHours.first
+          : SettingsService.defaultNotificationHours.first;
       await _scheduleIfFuture(
-        id: _notificationId(person, 2),
-        when: baseTime.subtract(const Duration(hours: 1)),
+        id: _notificationId(person, _offsetHourBefore),
+        when: DateTime(
+          nextDate.year,
+          nextDate.month,
+          nextDate.day,
+          firstHour,
+          _baseMinute,
+        ).subtract(const Duration(hours: 1)),
         title: t.notificationReminderTitle,
         body: buildReminderBody(
           person,
@@ -133,7 +167,11 @@ class NotificationService {
           locale: locale,
         ),
         details: details,
-        payload: payload,
+        payload: jsonEncode({
+          ...payloadBase,
+          'type': 'hour-before',
+          'offset': _offsetHourBefore,
+        }),
       );
     }
   }
@@ -141,9 +179,17 @@ class NotificationService {
   Future<void> cancelForPerson(model.Person person) async {
     if (!_notificationsSupported) return;
     await init();
-    await _plugin.cancel(id: _notificationId(person, 0));
-    await _plugin.cancel(id: _notificationId(person, 1));
-    await _plugin.cancel(id: _notificationId(person, 2));
+    // New scheme
+    for (var i = 0; i < _todaySlots; i++) {
+      await _plugin.cancel(id: _notificationId(person, i));
+    }
+    await _plugin.cancel(id: _notificationId(person, _offsetDayBefore));
+    await _plugin.cancel(id: _notificationId(person, _offsetHourBefore));
+
+    // Legacy single-slot IDs (personId * 10 + offset)
+    await _plugin.cancel(id: person.id * 10 + 0);
+    await _plugin.cancel(id: person.id * 10 + 1);
+    await _plugin.cancel(id: person.id * 10 + 2);
   }
 
   Future<void> rescheduleAll(Iterable<model.Person> people) async {
@@ -154,7 +200,7 @@ class NotificationService {
   }
 
   int _notificationId(model.Person person, int offset) {
-    return person.id * 10 + offset;
+    return person.id * 100 + offset;
   }
 
   Future<void> _configureLocalTimeZone() async {
@@ -215,11 +261,19 @@ class NotificationService {
     final data = jsonDecode(payload) as Map<String, dynamic>;
     final phone = (data['phone'] as String?) ?? '';
     final name = (data['name'] as String?) ?? '';
+    final personId = data['id'] as int? ?? 0;
+    final offset = data['offset'] as int? ?? -1;
+    final type = (data['type'] as String?) ?? 'day-of';
 
     if (response.actionId == 'call') {
       if (phone.isNotEmpty) {
         await launchCall(phone);
       }
+      await _cancelRemainingDayOfNotifications(
+        personId: personId,
+        keepOffset: offset,
+        type: type,
+      );
       return;
     }
 
@@ -240,9 +294,36 @@ class NotificationService {
         final locale = LanguageService.localeNotifier.value;
         await launchSms(phone, buildBirthdaySms(person, locale: locale));
       }
+      await _cancelRemainingDayOfNotifications(
+        personId: personId,
+        keepOffset: offset,
+        type: type,
+      );
       return;
     }
+
+    // Default tap on notification body.
+    await _cancelRemainingDayOfNotifications(
+      personId: personId,
+      keepOffset: offset,
+      type: type,
+    );
   }
+
+  Future<void> _cancelRemainingDayOfNotifications({
+    required int personId,
+    required int keepOffset,
+    required String type,
+  }) async {
+    if (type != 'day-of') return;
+    for (var i = 0; i < _todaySlots; i++) {
+      if (i == keepOffset) continue;
+      await _plugin.cancel(id: personId * 100 + i);
+    }
+  }
+
+  String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   bool get _notificationsSupported {
     if (kIsWeb) return false;

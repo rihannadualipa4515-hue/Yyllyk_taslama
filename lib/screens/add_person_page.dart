@@ -6,11 +6,10 @@ import 'package:intl/intl.dart';
 import '../models/person.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
-import '../services/theme_service.dart';
 import '../utils/app_localizations.dart';
-import '../utils/language_selector.dart';
 import '../utils/relationship_utils.dart';
 import 'people_list_page.dart';
+import 'settings_page.dart';
 
 class AddPersonPage extends StatefulWidget {
   const AddPersonPage({super.key, this.person});
@@ -21,6 +20,97 @@ class AddPersonPage extends StatefulWidget {
 
   @override
   State<AddPersonPage> createState() => _AddPersonPageState();
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.t});
+  final AppLocalizations t;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.primary.withValues(alpha: 0.15),
+            scheme.secondary.withValues(alpha: 0.12),
+            scheme.tertiaryContainer.withValues(alpha: 0.18),
+          ],
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(Icons.auto_awesome, color: scheme.onPrimary, size: 28),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.newPersonHeader,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t.newPersonSubtitle,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.all(6),
+            child: Icon(icon, size: 18, color: scheme.primary),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _AddPersonPageState extends State<AddPersonPage> {
@@ -258,15 +348,12 @@ class _AddPersonPageState extends State<AddPersonPage> {
       appBar: AppBar(
         title: Text(widget.isEditing ? t.editPersonTitle : t.addPersonTitle),
         actions: [
-          const LanguageSelector(),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: ThemeService.themeModeNotifier,
-            builder: (_, mode, child) {
-              final isDark = mode == ThemeMode.dark;
-              return IconButton(
-                tooltip: isDark ? t.lightThemeTooltip : t.darkThemeTooltip,
-                onPressed: ThemeService.toggleTheme,
-                icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+          IconButton(
+            tooltip: t.settingsTitle,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsPage()),
               );
             },
           ),
@@ -289,62 +376,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Theme.of(context)
-                            .colorScheme
-                            .primaryContainer
-                            .withValues(alpha: 0.9),
-                        Theme.of(context)
-                            .colorScheme
-                            .secondaryContainer
-                            .withValues(alpha: 0.9),
-                      ],
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor:
-                            Theme.of(context).colorScheme.onPrimaryContainer,
-                        foregroundColor:
-                            Theme.of(context).colorScheme.primaryContainer,
-                        child: const Icon(Icons.cake_outlined),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              t.newPersonHeader,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              t.newPersonSubtitle,
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                _HeroCard(t: t),
                 const SizedBox(height: 12),
                 FilledButton.tonalIcon(
                   onPressed: _pickFromContacts,
@@ -355,11 +387,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  t.personDetails,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
+                _SectionLabel(icon: Icons.badge, label: t.personDetails),
                 Card(
                   elevation: 0,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -447,11 +475,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  t.actionsOnBirthday,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
+                _SectionLabel(icon: Icons.event_available, label: t.actionsOnBirthday),
                 Card(
                   elevation: 0,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -492,11 +516,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  t.reminders,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
+                _SectionLabel(icon: Icons.notifications_active, label: t.reminders),
                 Card(
                   elevation: 0,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,

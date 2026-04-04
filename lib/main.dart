@@ -7,6 +7,7 @@ import 'screens/add_person_page.dart';
 import 'services/language_service.dart';
 import 'services/notification_service.dart';
 import 'services/person_store.dart';
+import 'services/settings_service.dart';
 import 'services/theme_service.dart';
 import 'utils/app_localizations.dart';
 import 'utils/fallback_localizations.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   await Hive.initFlutter();
   await PersonStore.init();
   await LanguageService.init();
+  await SettingsService.init();
   await initializeDateFormatting();
   await ThemeService.init();
   await NotificationService.instance.init();
@@ -61,15 +63,56 @@ class BirthdayReminderApp extends StatelessWidget {
               },
               theme: ThemeData(
                 colorScheme: ColorScheme.fromSeed(
-                  seedColor: Colors.teal,
+                  seedColor: Colors.tealAccent.shade400,
                   brightness: Brightness.light,
+                ),
+                appBarTheme: const AppBarTheme(
+                  centerTitle: false,
+                  elevation: 0,
+                  titleSpacing: 16,
+                ),
+                cardTheme: CardThemeData(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                inputDecorationTheme: InputDecorationTheme(
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
                 useMaterial3: true,
               ),
               darkTheme: ThemeData(
                 colorScheme: ColorScheme.fromSeed(
-                  seedColor: Colors.teal,
+                  seedColor: Colors.tealAccent.shade200,
                   brightness: Brightness.dark,
+                ),
+                appBarTheme: const AppBarTheme(
+                  centerTitle: false,
+                  elevation: 0,
+                  titleSpacing: 16,
+                ),
+                cardTheme: CardThemeData(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                inputDecorationTheme: InputDecorationTheme(
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
                 useMaterial3: true,
               ),
