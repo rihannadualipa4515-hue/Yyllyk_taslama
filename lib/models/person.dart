@@ -6,6 +6,7 @@ class Person {
     required this.name,
     required this.phone,
     required this.birthday,
+    required this.occasion,
     required this.relationship,
     required this.actionCall,
     required this.actionMessage,
@@ -19,6 +20,7 @@ class Person {
   final String name;
   final String phone;
   final DateTime birthday;
+  final String occasion;
   final String relationship;
   final bool actionCall;
   final bool actionMessage;
@@ -36,6 +38,7 @@ class Person {
       'name': name,
       'phone': phone,
       'birthday': birthday.millisecondsSinceEpoch,
+      'occasion': occasion,
       'relationship': relationship,
       'actionCall': actionCall,
       'actionMessage': actionMessage,
@@ -62,6 +65,7 @@ class Person {
       birthday: DateTime.fromMillisecondsSinceEpoch(
         readInt(map['birthday']),
       ),
+      occasion: (map['occasion'] as String?) ?? 'birthday',
       relationship: (map['relationship'] as String?) ?? '',
       actionCall: (map['actionCall'] as bool?) ?? true,
       actionMessage: (map['actionMessage'] as bool?) ?? true,

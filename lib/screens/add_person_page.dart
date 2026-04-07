@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 
 import '../models/person.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
+import '../services/widget_service.dart';
 import '../utils/app_localizations.dart';
 import '../utils/relationship_utils.dart';
 import 'people_list_page.dart';
@@ -116,7 +118,7 @@ class _SectionLabel extends StatelessWidget {
 class _AddPersonPageState extends State<AddPersonPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
+  final _phoneDigitsController = TextEditingController();
 
   DateTime? _birthday;
   String _relationship = RelationshipUtils.friend;
@@ -134,7 +136,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
     final person = widget.person;
     if (person != null) {
       _nameController.text = person.name;
-      _phoneController.text = person.phone;
+      _phoneDigitsController.text = _normalizeToDigits(person.phone);
       _birthday = person.birthday;
       _relationship = RelationshipUtils.normalize(person.relationship);
       _actionCall = person.actionCall;
@@ -148,7 +150,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
   @override
   void dispose() {
     _nameController.dispose();
-    _phoneController.dispose();
+    _phoneDigitsController.dispose();
     super.dispose();
   }
 
@@ -181,10 +183,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
     }
 
     final existing = widget.person;
+    final phoneDigits = _phoneDigitsController.text.trim();
+    if (phoneDigits.length != 8) {
+      _showSnackBar(t.phoneFormatError);
+      return;
+    }
     final person = Person(
       id: existing?.id ?? DateTime.now().millisecondsSinceEpoch,
       name: _nameController.text.trim(),
-      phone: _phoneController.text.trim(),
+      phone: '+993$phoneDigits',
       birthday: _birthday!,
       relationship: _relationship,
       actionCall: _actionCall,
@@ -198,6 +205,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
     try {
       await PersonStore.ensureOpen();
       await PersonStore.upsert(person);
+      await WidgetService.updateUpcomingWidget();
     } catch (error, stackTrace) {
       debugPrint('Save person failed: $error');
       debugPrintStack(stackTrace: stackTrace);
@@ -238,7 +246,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
 
     setState(() {
       _nameController.clear();
-      _phoneController.clear();
+      _phoneDigitsController.clear();
       _birthday = null;
       _relationship = RelationshipUtils.friend;
       _actionCall = true;
@@ -275,8 +283,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
     }
 
     final name = _contactDisplayName(contact);
-    final phone =
-        contact.phones.isNotEmpty ? contact.phones.first.number : '';
+    final phone = contact.phones.isNotEmpty ? contact.phones.first.number : '';
     if (name.isEmpty && phone.isEmpty) {
       _showSnackBar(t.contactMissingData);
       return;
@@ -287,7 +294,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
         _nameController.text = name;
       }
       if (phone.isNotEmpty) {
-        _phoneController.text = phone;
+        _phoneDigitsController.text = _normalizeToDigits(phone);
       }
     });
   }
@@ -309,6 +316,15 @@ class _AddPersonPageState extends State<AddPersonPage> {
     final filtered =
         parts.where((part) => part != null && part.trim().isNotEmpty).cast<String>();
     return filtered.join(' ').trim();
+  }
+
+  /// Only keep digits and clip to the last 8 digits for TM format.
+  String _normalizeToDigits(String phone) {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length >= 8) {
+      return digits.substring(digits.length - 8);
+    }
+    return digits;
   }
 
   bool get _contactsSupported {
@@ -416,16 +432,26 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
-                          controller: _phoneController,
+                          controller: _phoneDigitsController,
                           decoration: InputDecoration(
                             labelText: t.phone,
                             border: const OutlineInputBorder(),
                             prefixIcon: const Icon(Icons.phone_outlined),
+                            prefixText: '+993 ',
+                            counterText: '',
                           ),
-                          keyboardType: TextInputType.phone,
+                          keyboardType: TextInputType.number,
+                          maxLength: 8,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(8),
+                          ],
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return t.phoneRequired;
+                            }
+                            if (value.trim().length != 8) {
+                              return t.phoneFormatError;
                             }
                             return null;
                           },

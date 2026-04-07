@@ -33,6 +33,7 @@ class AppLocalizations {
       'nameRequired': 'Name is required.',
       'phone': 'Phone number',
       'phoneRequired': 'Phone number is required.',
+      'phoneFormatError': 'Use +993 and 8 digits (e.g. +993 61 23 45 67).',
       'birthday': 'Birthday',
       'birthdayRequired': 'Pick a birthday.',
       'pickBirthdayHint': 'Pick a birthday',
@@ -122,6 +123,7 @@ class AppLocalizations {
       'nameRequired': 'Имя обязательно.',
       'phone': 'Номер телефона',
       'phoneRequired': 'Номер телефона обязателен.',
+      'phoneFormatError': 'Нужно +993 и 8 цифр (пример: +993 61 23 45 67).',
       'birthday': 'День рождения',
       'birthdayRequired': 'Выберите дату рождения.',
       'pickBirthdayHint': 'Выберите дату рождения',
@@ -214,6 +216,7 @@ class AppLocalizations {
       'nameRequired': 'Ady hökmany.',
       'phone': 'Telefon belgisi',
       'phoneRequired': 'Telefon belgisi hökmany.',
+      'phoneFormatError': 'Belgi +993-den soň 8 sany san bolmaly.',
       'birthday': 'Doglan güni',
       'birthdayRequired': 'Doglan gününi saýlaň.',
       'pickBirthdayHint': 'Doglan gününi saýla',
@@ -311,6 +314,7 @@ class AppLocalizations {
   String get nameRequired => _string('nameRequired');
   String get phone => _string('phone');
   String get phoneRequired => _string('phoneRequired');
+  String get phoneFormatError => _string('phoneFormatError');
   String get birthday => _string('birthday');
   String get birthdayRequired => _string('birthdayRequired');
   String get pickBirthdayHint => _string('pickBirthdayHint');

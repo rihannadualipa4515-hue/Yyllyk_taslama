@@ -6,6 +6,7 @@ import '../models/person.dart';
 import '../services/action_launcher.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
+import '../services/widget_service.dart';
 import '../utils/app_localizations.dart';
 import '../utils/messages.dart';
 import '../utils/relationship_utils.dart';
@@ -284,6 +285,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
   Future<void> _deletePerson(Person person) async {
     await NotificationService.instance.cancelForPerson(person);
     await PersonStore.delete(person.id);
+    await WidgetService.updateUpcomingWidget();
   }
 
   Color _proximityTint(int daysUntil, BuildContext context) {

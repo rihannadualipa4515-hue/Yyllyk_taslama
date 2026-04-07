@@ -9,6 +9,7 @@ import 'services/notification_service.dart';
 import 'services/person_store.dart';
 import 'services/settings_service.dart';
 import 'services/theme_service.dart';
+import 'services/widget_service.dart';
 import 'utils/app_localizations.dart';
 import 'utils/fallback_localizations.dart';
 
@@ -22,6 +23,7 @@ Future<void> main() async {
   await ThemeService.init();
   await NotificationService.instance.init();
   await NotificationService.instance.rescheduleAll(PersonStore.getAll());
+  await WidgetService.updateUpcomingWidget();
 
   runApp(const BirthdayReminderApp());
 }
