@@ -72,6 +72,7 @@ class NotificationService {
       'id': person.id,
       'name': person.name,
       'phone': person.phone,
+      'occasion': person.occasion,
       'relationship': person.relationship,
       'customMessage': person.customMessage,
       'date': _dateKey(nextDate),
@@ -113,7 +114,7 @@ class NotificationService {
         id: _notificationId(person, i),
         when: when,
         title: t.notificationTodayTitle,
-        body: buildBirthdayNotificationBody(person, locale: locale),
+        body: buildOccasionNotificationBody(person, locale: locale),
         details: details,
         payload: jsonEncode({...payloadBase, 'type': 'day-of', 'offset': i}),
       );
@@ -284,6 +285,7 @@ class NotificationService {
           name: name,
           phone: phone,
           birthday: DateTime.now(),
+          occasion: (data['occasion'] as String?) ?? 'birthday',
           relationship: (data['relationship'] as String?) ?? '',
           actionCall: true,
           actionMessage: true,
@@ -292,7 +294,7 @@ class NotificationService {
           customMessage: (data['customMessage'] as String?) ?? '',
         );
         final locale = LanguageService.localeNotifier.value;
-        await launchSms(phone, buildBirthdaySms(person, locale: locale));
+        await launchSms(phone, buildOccasionSms(person, locale: locale));
       }
       await _cancelRemainingDayOfNotifications(
         personId: personId,

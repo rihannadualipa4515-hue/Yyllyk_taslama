@@ -9,6 +9,7 @@ import '../services/person_store.dart';
 import '../services/widget_service.dart';
 import '../utils/app_localizations.dart';
 import '../utils/messages.dart';
+import '../utils/occasion_utils.dart';
 import '../utils/relationship_utils.dart';
 import 'add_person_page.dart';
 import 'settings_page.dart';
@@ -189,6 +190,9 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                         person.relationshipKey,
                                         t,
                                       ),
+                                      occasionLabel:
+                                          OccasionUtils.label(person.occasion, t),
+                                      occasionKey: person.occasion,
                                       birthdayLabel: birthday,
                                       ageLabel: t.ageLabel(age),
                                       daysUntilLabel: daysLabel,
@@ -226,7 +230,7 @@ class _PeopleListPageState extends State<PeopleListPage> {
                                           onPressed: person.actionMessage
                                               ? () => launchSms(
                                                     person.phone,
-                                                    buildBirthdaySms(
+                                                    buildOccasionSms(
                                                       person,
                                                       locale: locale,
                                                     ),
@@ -539,6 +543,8 @@ class _StatCard extends StatelessWidget {
 class _PersonMeta extends StatelessWidget {
   const _PersonMeta({
     required this.relationship,
+    required this.occasionLabel,
+    required this.occasionKey,
     required this.birthdayLabel,
     required this.ageLabel,
     required this.daysUntilLabel,
@@ -547,6 +553,8 @@ class _PersonMeta extends StatelessWidget {
   });
 
   final String relationship;
+  final String occasionLabel;
+  final String occasionKey;
   final String birthdayLabel;
   final String ageLabel;
   final String daysUntilLabel;
@@ -565,6 +573,10 @@ class _PersonMeta extends StatelessWidget {
             spacing: 12,
             runSpacing: 6,
             children: [
+              _MetaItem(
+                icon: OccasionUtils.icon(occasionKey),
+                child: Text(occasionLabel, style: TextStyle(color: color)),
+              ),
               _MetaItem(
                 icon: Icons.group_outlined,
                 child: Text(relationship, style: TextStyle(color: color)),

@@ -37,6 +37,11 @@ class AppLocalizations {
       'birthday': 'Birthday',
       'birthdayRequired': 'Pick a birthday.',
       'pickBirthdayHint': 'Pick a birthday',
+      'occasion': 'Occasion',
+      'occasionBirthday': 'Birthday',
+      'occasionAnniversary': 'Anniversary',
+      'occasionWedding': 'Wedding',
+      'occasionHoliday': 'Holiday',
       'relationship': 'Relationship',
       'actionsOnBirthday': 'Actions on birthday',
       'actionCall': 'Call this person',
@@ -46,7 +51,7 @@ class AppLocalizations {
       'remindHourBefore': '1 hour before',
       'customMessageLabel': 'Custom SMS',
       'customMessageHelper':
-          'Optional. Use {name} to insert the person’s name. Leave empty to use the default template.',
+          'Optional. Use {name} to insert the person\'s name. Leave empty to use the default template.',
       'customMessageHint': 'e.g. Happy birthday, {name}! See you tonight.',
       'savePerson': 'Save person',
       'saveChanges': 'Save changes',
@@ -77,15 +82,15 @@ class AppLocalizations {
       'sort': 'Sort',
       'sortByName': 'By name',
       'sortByCreated': 'By added date',
-      'sortByUpcoming': 'By upcoming birthday',
+      'sortByUpcoming': 'By upcoming date',
       'edit': 'Edit',
       'call': 'Call',
       'sendMessage': 'Send message',
       'ageSuffix': 'yrs',
-      'notificationChannelName': 'Birthday reminders',
-      'notificationChannelDescription': 'Reminders for upcoming birthdays',
-      'notificationTodayTitle': 'Birthday today',
-      'notificationReminderTitle': 'Birthday reminder',
+      'notificationChannelName': 'Reminders',
+      'notificationChannelDescription': 'Reminders for upcoming occasions',
+      'notificationTodayTitle': 'Reminder today',
+      'notificationReminderTitle': 'Upcoming reminder',
       'whenTomorrow': 'tomorrow',
       'whenInHour': 'in 1 hour',
       'changeLanguage': 'Change language',
@@ -109,14 +114,15 @@ class AppLocalizations {
       'deleteConfirmTemplate': 'Delete info for {name}?',
     },
     'ru': {
-      'appTitle': 'Напоминание о днях рождения',
-      'addPersonTitle': 'Добавить день рождения',
+      'appTitle': 'Напоминание',
+      'addPersonTitle': 'Добавить событие',
       'editPersonTitle': 'Изменить данные',
       'lightThemeTooltip': 'Светлая тема',
       'darkThemeTooltip': 'Тёмная тема',
-      'peopleListTooltip': 'Список людей',
+      'peopleListTooltip': 'Сохранённые люди',
       'newPersonHeader': 'Добавьте нового человека',
-      'newPersonSubtitle': 'Введите данные, чтобы не забыть поздравить.',
+      'newPersonSubtitle':
+          'Введите данные, чтобы не забыть поздравить вовремя.',
       'pickFromContacts': 'Выбрать из контактов',
       'personDetails': 'Данные человека',
       'name': 'Имя',
@@ -124,11 +130,16 @@ class AppLocalizations {
       'phone': 'Номер телефона',
       'phoneRequired': 'Номер телефона обязателен.',
       'phoneFormatError': 'Нужно +993 и 8 цифр (пример: +993 61 23 45 67).',
-      'birthday': 'День рождения',
-      'birthdayRequired': 'Выберите дату рождения.',
-      'pickBirthdayHint': 'Выберите дату рождения',
+      'birthday': 'Дата',
+      'birthdayRequired': 'Выберите дату.',
+      'pickBirthdayHint': 'Выберите дату',
+      'occasion': 'Событие',
+      'occasionBirthday': 'День рождения',
+      'occasionAnniversary': 'Годовщина',
+      'occasionWedding': 'Свадьба',
+      'occasionHoliday': 'Праздник',
       'relationship': 'Отношение',
-      'actionsOnBirthday': 'Действия в день рождения',
+      'actionsOnBirthday': 'Действия',
       'actionCall': 'Позвонить',
       'actionMessage': 'Отправить сообщение',
       'reminders': 'Напоминания',
@@ -136,7 +147,7 @@ class AppLocalizations {
       'remindHourBefore': 'За 1 час',
       'customMessageLabel': 'Своя SMS',
       'customMessageHelper':
-          'Необязательно. Используйте {name} для имени. Если пусто, берётся шаблон по умолчанию.',
+          'Необязательно. Используйте {name} для подстановки имени. Если пусто, берётся шаблон по умолчанию.',
       'customMessageHint':
           'например: С днём рождения, {name}! До встречи вечером.',
       'savePerson': 'Сохранить',
@@ -168,16 +179,16 @@ class AppLocalizations {
       'sort': 'Сортировать',
       'sortByName': 'По имени',
       'sortByCreated': 'По дате добавления',
-      'sortByUpcoming': 'По ближайшему дню рождения',
+      'sortByUpcoming': 'По ближайшей дате',
       'edit': 'Редактировать',
       'call': 'Позвонить',
       'sendMessage': 'Сообщение',
       'ageSuffix': 'лет',
-      'notificationChannelName': 'Напоминания о днях рождения',
+      'notificationChannelName': 'Напоминания',
       'notificationChannelDescription':
-          'Уведомления о предстоящих днях рождения',
-      'notificationTodayTitle': 'День рождения сегодня',
-      'notificationReminderTitle': 'Напоминание о дне рождения',
+          'Уведомления о предстоящих событиях',
+      'notificationTodayTitle': 'Напоминание сегодня',
+      'notificationReminderTitle': 'Предстоящее напоминание',
       'whenTomorrow': 'завтра',
       'whenInHour': 'через 1 час',
       'changeLanguage': 'Сменить язык',
@@ -202,7 +213,7 @@ class AppLocalizations {
     },
     'tk': {
       'appTitle': 'Doglan gün ýatlatmasy',
-      'addPersonTitle': 'Doglan güni ýazga al',
+      'addPersonTitle': 'Maglumat goş',
       'editPersonTitle': 'Maglumatlary üýtget',
       'lightThemeTooltip': 'Açyk tema',
       'darkThemeTooltip': 'Garaňky tema',
@@ -217,11 +228,16 @@ class AppLocalizations {
       'phone': 'Telefon belgisi',
       'phoneRequired': 'Telefon belgisi hökmany.',
       'phoneFormatError': 'Belgi +993-den soň 8 sany san bolmaly.',
-      'birthday': 'Doglan güni',
-      'birthdayRequired': 'Doglan gününi saýlaň.',
-      'pickBirthdayHint': 'Doglan gününi saýla',
+      'birthday': 'Sene',
+      'birthdayRequired': 'Sene saýlaň.',
+      'pickBirthdayHint': 'Sene saýla',
+      'occasion': 'Çäre',
+      'occasionBirthday': 'Doglan güni',
+      'occasionAnniversary': 'Ýyl dönümi',
+      'occasionWedding': 'Toý',
+      'occasionHoliday': 'Baýram',
       'relationship': 'Gatnaşyk',
-      'actionsOnBirthday': 'Doglan gününde ýerine ýetirilmeli işler',
+      'actionsOnBirthday': 'Çärä deň işler',
       'actionCall': 'Bu adama jaň et',
       'actionMessage': 'Habar iber',
       'reminders': 'Ýatlatmalar',
@@ -232,7 +248,7 @@ class AppLocalizations {
           'Islege görä. {name} ýazsaňyz, ady awtomatik goýular. Boş goýsaňyz, deslapky şablon ulanylar.',
       'customMessageHint': 'mysal: Doglan günüň gutly bolsun, {name}!',
       'savePerson': 'Adamy ýazga al',
-      'saveChanges': 'Üýtgetmeleri ýatda sakla',
+      'saveChanges': 'Üýtgetmeleri sakla',
       'contactsNotSupported': 'Kontaktlar diňe Android/iOS-da elýeterli.',
       'contactsPermissionDenied': 'Kontaktlara rugsat berilmedi.',
       'contactNotFound': 'Kontakt tapylmady.',
@@ -241,9 +257,9 @@ class AppLocalizations {
           'Maglumatlar täzelendi we ýatlatmalar goýuldy.',
       'saveCreatedWithReminders': 'Adam ýazga alyndy we ýatlatmalar goýuldy.',
       'saveUpdatedReminderFail':
-          'Maglumatlar täzelendi, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
+          'Maglumatlar täzelendi, ýöne ýatlatmalar başartmady.',
       'saveCreatedReminderFail':
-          'Adam ýazga alyndy, ýöne ýatlatmalar başartmady. Debug logy barlaň.',
+          'Ýazga aldyk, ýöne ýatlatmalar başartmady.',
       'peopleListTitle': 'Ýazga alnan adamlar',
       'peopleLoadError': 'Adamlar ýüklenmedi. Täzeden synanyşyň.',
       'noPeopleFound': 'Gözleg boýunça adam tapylmady.',
@@ -258,24 +274,24 @@ class AppLocalizations {
       'search': 'Gözle',
       'searchHint': 'Ady ýa-da telefon belgisi',
       'clear': 'Arassala',
-      'sort': 'Tertipleme',
+      'sort': 'Tertiple',
       'sortByName': 'Ada görä',
       'sortByCreated': 'Goşulan senesine görä',
-      'sortByUpcoming': 'Doglan güni ýakynlygyna görä',
+      'sortByUpcoming': 'Ýakyn sene boýunça',
       'edit': 'Üýtget',
       'call': 'Jaň et',
       'sendMessage': 'Habar iber',
       'ageSuffix': 'ýaş',
-      'notificationChannelName': 'Doglan gün ýatlatmalary',
+      'notificationChannelName': 'Ýatlatmalar',
       'notificationChannelDescription':
-          'Geljegi doglan günler üçin ýatlatmalar',
-      'notificationTodayTitle': 'Şu gün doglan güni',
-      'notificationReminderTitle': 'Doglan gün ýatlatmasy',
+          'Geljegi çäreler üçin ýatlatmalar',
+      'notificationTodayTitle': 'Şu gün ýatlatma',
+      'notificationReminderTitle': 'Ýakyn ýatlatma',
       'whenTomorrow': 'ertir',
       'whenInHour': '1 sagatdan soň',
       'changeLanguage': 'Dili üýtget',
       'settingsTitle': 'Sazlamalar',
-      'appearance': 'Görünüş',
+      'appearance': 'Görnüş',
       'themeLight': 'Açyk',
       'themeDark': 'Garaňky',
       'themeSystem': 'Ulgamlyk',
@@ -318,6 +334,11 @@ class AppLocalizations {
   String get birthday => _string('birthday');
   String get birthdayRequired => _string('birthdayRequired');
   String get pickBirthdayHint => _string('pickBirthdayHint');
+  String get occasion => _string('occasion');
+  String get occasionBirthday => _string('occasionBirthday');
+  String get occasionAnniversary => _string('occasionAnniversary');
+  String get occasionWedding => _string('occasionWedding');
+  String get occasionHoliday => _string('occasionHoliday');
   String get relationship => _string('relationship');
   String get actionsOnBirthday => _string('actionsOnBirthday');
   String get actionCall => _string('actionCall');
@@ -414,6 +435,20 @@ class AppLocalizations {
     }
   }
 
+  String occasionLabel(String key) {
+    switch (key) {
+      case 'anniversary':
+        return occasionAnniversary;
+      case 'wedding':
+        return occasionWedding;
+      case 'holiday':
+        return occasionHoliday;
+      case 'birthday':
+      default:
+        return occasionBirthday;
+    }
+  }
+
   String daysUntilLabel(int days) {
     if (days == 0) return statToday;
     if (days == 1) {
@@ -452,20 +487,31 @@ class AppLocalizations {
       case 'ru':
         return 'Привет! Сегодня день рождения вашего $relationship $name. Не забудьте поздравить!';
       case 'tk':
-        return 'Salam! Şu gün siziň $relationship $name-iň doglan güni. Gutlaň!';
+        return 'Salam! Şu gün siziň $relationship $name-nyň doglan güni. Gutlaň!';
       default:
         return "Hi! Today is your $relationship $name's birthday. Congratulate them!";
     }
   }
 
-  String reminderBody(String name, String whenLabel) {
+  String occasionNotificationBody(String occasionLabelText, String name) {
     switch (locale.languageCode) {
       case 'ru':
-        return 'Напоминание: день рождения $name — $whenLabel.';
+        return 'Сегодня $occasionLabelText у $name. Поздравьте!';
       case 'tk':
-        return 'Ýatlatma: $name-iň doglan güni $whenLabel.';
+        return 'Şu gün $name üçin $occasionLabelText. Gutlaň!';
       default:
-        return "Reminder: $name's birthday is $whenLabel.";
+        return 'Today is $name\'s $occasionLabelText. Celebrate!';
+    }
+  }
+
+  String reminderBody(String name, String whenLabel, String occasionLabelText) {
+    switch (locale.languageCode) {
+      case 'ru':
+        return 'Напоминание: $occasionLabelText $name — $whenLabel.';
+      case 'tk':
+        return 'Ýatlatma: $name üçin $occasionLabelText $whenLabel.';
+      default:
+        return 'Reminder: $name\'s $occasionLabelText is $whenLabel.';
     }
   }
 
@@ -483,12 +529,26 @@ class AppLocalizations {
     }
   }
 
+  String occasionSms(String occasionKey, String relationshipKey, String name) {
+    if (occasionKey == 'birthday') {
+      return birthdaySms(relationshipKey, name);
+    }
+    switch (locale.languageCode) {
+      case 'ru':
+        return 'Поздравляю с $occasionKey, $name! Всего наилучшего!';
+      case 'tk':
+        return '$occasionKey gutly bolsun, $name! Iň gowy arzuwlar bilen.';
+      default:
+        return 'Happy $occasionKey, $name! Best wishes.';
+    }
+  }
+
   String _friendSms(String name) {
     switch (locale.languageCode) {
       case 'ru':
         return 'С днём рождения, $name! Пусть день будет полон радости и смеха.';
       case 'tk':
-        return 'Doglan günüň gutly bolsun, $name! Günüň şatlyk, gülki we halaýan zatlaryň bilen doly bolsun.';
+        return 'Doglan günüň gutly bolsun, $name! Günüň şatlyk we gülki bilen doly bolsun.';
       default:
         return "Happy birthday, $name! Wishing you a day full of joy and laughter.";
     }
@@ -499,7 +559,7 @@ class AppLocalizations {
       case 'ru':
         return 'С днём рождения, $name! Спасибо, что ты в нашей семье. Здоровья и любви!';
       case 'tk':
-        return 'Doglan günüň gutly bolsun, $name! Maşgalamyzda bolup bereniň üçin örän minnetdar. Söýgi, saglyk we ajaýyp ýyl arzuw edýärin.';
+        return 'Doglan günüň gutly bolsun, $name! Maşgalaňda bolanyň üçin minnetdar. Söýgi we saglyk arzuw edýärin.';
       default:
         return "Happy birthday, $name! Grateful to have you in the family. Wishing you love, health, and a wonderful year.";
     }
@@ -508,11 +568,11 @@ class AppLocalizations {
   String _colleagueSms(String name) {
     switch (locale.languageCode) {
       case 'ru':
-        return 'С днём рождения, $name! Отличного дня и успешного года. Наслаждайся праздником!';
+        return 'С днём рождения, $name! Отличного дня и успешного года.';
       case 'tk':
-        return 'Doglan günüň gutly bolsun, $name! Size gowy gün we ajaýyp ýyl arzuw edýärin. Baýramyňyzy lezzetde geçiriň!';
+        return 'Doglan günüň gutly bolsun, $name! Size gowy gün we üstünlik arzuw edýärin.';
       default:
-        return "Happy birthday, $name! Have a great day and an amazing year. Enjoy your celebration!";
+        return "Happy birthday, $name! Have a great day and an amazing year.";
     }
   }
 
@@ -521,7 +581,7 @@ class AppLocalizations {
       case 'ru':
         return 'С днём рождения, $name! Желаю радости и прекрасного года.';
       case 'tk':
-        return 'Doglan günüň gutly bolsun, $name! Size şat gün we ajaýyp ýyl arzuw edýärin.';
+        return 'Doglan günüň gutly bolsun, $name! Şatlyk we ajaýyp ýyl arzuw edýärin.';
       default:
         return "Happy birthday, $name! Wishing you a joyful day and a fantastic year.";
     }
@@ -542,8 +602,8 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any(
-    (l) => l.languageCode == locale.languageCode,
-  );
+        (l) => l.languageCode == locale.languageCode,
+      );
 
   @override
   Future<AppLocalizations> load(Locale locale) async {

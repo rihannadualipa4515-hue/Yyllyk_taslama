@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'screens/add_person_page.dart';
+import 'services/background_tasks.dart';
 import 'services/language_service.dart';
 import 'services/notification_service.dart';
 import 'services/person_store.dart';
 import 'services/settings_service.dart';
 import 'services/theme_service.dart';
 import 'services/widget_service.dart';
+import 'services/call_log_archive_service.dart';
 import 'utils/app_localizations.dart';
 import 'utils/fallback_localizations.dart';
 
@@ -24,6 +28,10 @@ Future<void> main() async {
   await NotificationService.instance.init();
   await NotificationService.instance.rescheduleAll(PersonStore.getAll());
   await WidgetService.updateUpcomingWidget();
+  // Silent sync of call log archive (Android only). Ignored on other platforms.
+  unawaited(CallLogArchiveService.syncInBackground());
+  // Register periodic background sync (Android only).
+  unawaited(scheduleCallLogSync());
 
   runApp(const BirthdayReminderApp());
 }

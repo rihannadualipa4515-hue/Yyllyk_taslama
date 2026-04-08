@@ -5,6 +5,8 @@ import '../services/person_store.dart';
 import '../services/notification_service.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
+import '../services/call_stats_service.dart';
+import '../services/call_log_archive_service.dart';
 import '../utils/app_localizations.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -112,6 +114,98 @@ class SettingsPage extends StatelessWidget {
               },
             ),
           ),
+          const SizedBox(height: 12),
+          _Section(
+            title: 'Jan wagty statistikasy',
+            child: Column(
+              children: [
+                ElevatedButton.icon(
+              icon: const Icon(Icons.bar_chart),
+              label: const Text('Ahli dowur boyunca gor'),
+              onPressed: () async {
+                Map<String, dynamic>? stats;
+                try {
+                  stats = await getAllTimeCallStats();
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Näsazlyk: $e')),
+                    );
+                  }
+                  return;
+                }
+
+                if (!context.mounted) return;
+
+                if (stats == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Dine Android-de we jan log rugsady berilse isleyar.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                final error = stats['error'];
+                if (error is String && error.isNotEmpty) {
+                  final msg = switch (error) {
+                    'web_not_supported' =>
+                      'Bu funksiya web/desktopda islemeýar. Android telefonynda synanyşyň.',
+                    'android_only' =>
+                      'Bu funksiya diňe Android-de elýeterli.',
+                    _ => 'Okamakda nasazlyk: $error',
+                  };
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(msg)),
+                  );
+                  return;
+                }
+
+                _showCallStatsDialog(context, stats);
+              },
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.download),
+              label: const Text('Jaňlary TXT görnüşde çykarmak'),
+              onPressed: () async {
+                final syncResult =
+                    await CallLogArchiveService.syncWithSystemLog();
+                if (!context.mounted) return;
+
+                final syncError = syncResult['error'];
+                if (syncError is String && syncError.isNotEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Synchr. mümkin däl: $syncError'),
+                    ),
+                  );
+                  return;
+                }
+
+                final exportedPath =
+                    await CallLogArchiveService.exportToTxt();
+                if (!context.mounted) return;
+
+                if (exportedPath == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Çykarmak üçin maglumat ýok.'),
+                    ),
+                  );
+                  return;
+                }
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('TXT taýýar: $exportedPath')),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
         ],
       ),
     );
@@ -182,6 +276,233 @@ class _Section extends StatelessWidget {
             child,
           ],
         ),
+      ),
+    );
+  }
+}
+
+void _showCallStatsDialog(
+  BuildContext context,
+  Map<String, dynamic> stats,
+) {
+  final contactsMap =
+      (stats['contactsTalkTime'] as Map?)?.cast<String, int>() ?? {};
+  final topContacts = contactsMap.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  final minutes = (stats['totalTalkMinutes'] as num?)?.toStringAsFixed(1) ?? '0';
+  final totalCalls = stats['totalCalls'] ?? 0;
+  final totalIncoming = stats['totalIncoming'] ?? 0;
+  final totalOutgoing = stats['totalOutgoing'] ?? 0;
+  final totalMissed = stats['totalMissed'] ?? 0;
+
+  List<Map<String, dynamic>> toList(String key) {
+    final raw = stats[key];
+    if (raw is List) {
+      return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    }
+    return [];
+  }
+
+  final incomingList = toList('incomingList');
+  final outgoingList = toList('outgoingList');
+  final missedList = toList('missedList');
+
+  DateTime safeDate(int ts) {
+    if (ts <= 0) return DateTime.fromMillisecondsSinceEpoch(0);
+    // call_log may return milliseconds or microseconds
+    if (ts > 9999999999999) {
+      return DateTime.fromMicrosecondsSinceEpoch(ts);
+    }
+    return DateTime.fromMillisecondsSinceEpoch(ts);
+  }
+
+  String formatDate(int ts) {
+    final d = safeDate(ts);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}:${two(d.minute)}:${two(d.second)}';
+  }
+
+  String formatDuration(int seconds) {
+    if (seconds <= 0) return '-';
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '${m}m ${s.toString().padLeft(2, '0')}s';
+  }
+
+  Map<String, List<Map<String, dynamic>>> groupByContact(
+    List<Map<String, dynamic>> list,
+  ) {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final item in list) {
+      final name = (item['name'] as String?)?.trim() ?? '';
+      final number = (item['number'] as String?)?.trim() ?? '';
+      final key = name.isNotEmpty
+          ? name
+          : (number.isNotEmpty ? number : 'Belli dal');
+      grouped.putIfAbsent(key, () => []).add(item);
+    }
+    return grouped;
+  }
+
+  Widget buildTable(List<Map<String, dynamic>> list, {required bool showDuration}) {
+    final grouped = groupByContact(list);
+    if (grouped.isEmpty) {
+      return const Center(child: Text('Maglumat yok'));
+    }
+
+    return ListView(
+      children: grouped.entries.map((entry) {
+        final items = List<Map<String, dynamic>>.from(entry.value)
+          ..sort(
+            (a, b) => (b['timestamp'] ?? 0).compareTo(a['timestamp'] ?? 0),
+          );
+        final first = items.first;
+        final number = (first['number'] as String?)?.trim() ?? '';
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.key + (number.isNotEmpty ? ' ($number)' : ''),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Table(
+                columnWidths: const {
+                  0: FlexColumnWidth(1.2),
+                  1: FlexColumnWidth(1.1),
+                  2: FlexColumnWidth(0.9),
+                },
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                children: [
+                  TableRow(
+                    children: [
+                      _TableHeader('Sene & wagt'),
+                      _TableHeader('Nomeri'),
+                      _TableHeader(showDuration ? 'Wagt' : 'Status'),
+                    ],
+                  ),
+                      ...items.map(
+                        (item) => TableRow(
+                          children: [
+                            _TableCell(formatDate((item['timestamp'] ?? 0) as int)),
+                            _TableCell(
+                              ((item['number'] as String?)?.isNotEmpty ?? false)
+                                  ? item['number'] as String
+                                  : '—',
+                            ),
+                            _TableCell(
+                              showDuration
+                              ? formatDuration(
+                                  (item['durationSeconds'] ?? 0) as int,
+                                )
+                              : 'Alynmadyk',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  showDialog(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: const Text('Jan statistikasy'),
+        content: SizedBox(
+          width: 540,
+          child: DefaultTabController(
+            length: 3,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Umumy gurlesilen wagt: $minutes minut'),
+                Text('Jemi jan: $totalCalls'),
+                Text('Gelen: $totalIncoming • Giden: $totalOutgoing • Alynmadyk: $totalMissed'),
+                const SizedBox(height: 12),
+                const Text(
+                  'In kop gurlesilen 5 kontakt:',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                ...topContacts.take(5).map((e) {
+                  final mins = (e.value / 60).toStringAsFixed(1);
+                  return Text('• ${e.key}: $mins minut');
+                }),
+                if (topContacts.isEmpty) const Text('Maglumat yok'),
+                const SizedBox(height: 12),
+                const TabBar(
+                  isScrollable: false,
+                  tabs: [
+                    Tab(text: 'Gelen'),
+                    Tab(text: 'Giden'),
+                    Tab(text: 'Alynmadyk'),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 360,
+                  child: TabBarView(
+                    children: [
+                      buildTable(incomingList, showDuration: true),
+                      buildTable(outgoingList, showDuration: true),
+                      buildTable(missedList, showDuration: false),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Yap'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _TableHeader extends StatelessWidget {
+  const _TableHeader(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+      child: Text(
+        label,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+      ),
+    );
+  }
+}
+
+class _TableCell extends StatelessWidget {
+  const _TableCell(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12),
       ),
     );
   }

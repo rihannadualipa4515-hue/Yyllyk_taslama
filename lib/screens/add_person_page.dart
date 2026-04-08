@@ -9,6 +9,7 @@ import '../services/notification_service.dart';
 import '../services/person_store.dart';
 import '../services/widget_service.dart';
 import '../utils/app_localizations.dart';
+import '../utils/occasion_utils.dart';
 import '../utils/relationship_utils.dart';
 import 'people_list_page.dart';
 import 'settings_page.dart';
@@ -121,6 +122,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
   final _phoneDigitsController = TextEditingController();
 
   DateTime? _birthday;
+  String _occasion = OccasionUtils.birthday;
   String _relationship = RelationshipUtils.friend;
   bool _actionCall = true;
   bool _actionMessage = true;
@@ -129,6 +131,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
   String _customMessage = '';
 
   final _baseRelationships = RelationshipUtils.baseKeys;
+  final _baseOccasions = OccasionUtils.baseKeys;
 
   @override
   void initState() {
@@ -138,6 +141,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       _nameController.text = person.name;
       _phoneDigitsController.text = _normalizeToDigits(person.phone);
       _birthday = person.birthday;
+      _occasion = person.occasion;
       _relationship = RelationshipUtils.normalize(person.relationship);
       _actionCall = person.actionCall;
       _actionMessage = person.actionMessage;
@@ -193,6 +197,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       name: _nameController.text.trim(),
       phone: '+993$phoneDigits',
       birthday: _birthday!,
+      occasion: _occasion,
       relationship: _relationship,
       actionCall: _actionCall,
       actionMessage: _actionMessage,
@@ -248,6 +253,7 @@ class _AddPersonPageState extends State<AddPersonPage> {
       _nameController.clear();
       _phoneDigitsController.clear();
       _birthday = null;
+      _occasion = OccasionUtils.birthday;
       _relationship = RelationshipUtils.friend;
       _actionCall = true;
       _actionMessage = true;
@@ -473,6 +479,29 @@ class _AddPersonPageState extends State<AddPersonPage> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
+                          initialValue: _occasion,
+                          decoration: InputDecoration(
+                            labelText: t.occasion,
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.cake_outlined),
+                          ),
+                          items: _buildOccasionOptions()
+                              .map(
+                                (o) => DropdownMenuItem(
+                                  value: o,
+                                  child: Text(OccasionUtils.label(o, t)),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _occasion = value;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
                           initialValue: _relationship,
                           decoration: InputDecoration(
                             labelText: t.relationship,
@@ -664,6 +693,14 @@ class _AddPersonPageState extends State<AddPersonPage> {
     final options = List<String>.from(_baseRelationships);
     if (!options.contains(_relationship)) {
       options.add(_relationship);
+    }
+    return options;
+  }
+
+  List<String> _buildOccasionOptions() {
+    final options = List<String>.from(_baseOccasions);
+    if (!options.contains(_occasion)) {
+      options.add(_occasion);
     }
     return options;
   }
