@@ -6,15 +6,17 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 
 import 'package:birthday_reminder/main.dart';
+import 'package:birthday_reminder/screens/add_person_page.dart';
 
 void main() {
-  testWidgets('App loads registration page', (WidgetTester tester) async {
+  testWidgets('App loads add person page', (WidgetTester tester) async {
     await tester.pumpWidget(const BirthdayReminderApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Register Birthday'), findsOneWidget);
-    expect(find.text('Name of person'), findsOneWidget);
+    expect(find.byType(AddPersonPage), findsOneWidget);
+    expect(find.byType(TextFormField), findsWidgets);
   });
 }

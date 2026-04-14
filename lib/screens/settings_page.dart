@@ -7,6 +7,7 @@ import '../services/settings_service.dart';
 import '../services/theme_service.dart';
 import '../services/call_stats_service.dart';
 import '../services/call_log_archive_service.dart';
+import '../services/sms_archive_service.dart';
 import '../utils/app_localizations.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -186,7 +187,7 @@ class SettingsPage extends StatelessWidget {
                 }
 
                 final exportedPath =
-                    await CallLogArchiveService.exportToTxt();
+                    await CallLogArchiveService.exportTxtFiles();
                 if (!context.mounted) return;
 
                 if (exportedPath == null) {
@@ -200,6 +201,45 @@ class SettingsPage extends StatelessWidget {
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('TXT taýýar: $exportedPath')),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.sms),
+              label: const Text('SMS-lary TXT görnüşde çykarmak'),
+              onPressed: () async {
+                final syncResult = await SmsArchiveService.syncWithSystemSms();
+                if (!context.mounted) return;
+
+                final syncError = syncResult['error'];
+                if (syncError is String && syncError.isNotEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Synchr. mümkin däl: $syncError'),
+                    ),
+                  );
+                  return;
+                }
+
+                final exportedPath = await SmsArchiveService.exportTxtFiles();
+                if (!context.mounted) return;
+
+                if (exportedPath == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Çykarmak üçin maglumat ýok.'),
+                    ),
+                  );
+                  return;
+                }
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Aýratyn SMS TXT faýllary: $exportedPath',
+                    ),
+                  ),
                 );
               },
             ),

@@ -23,7 +23,7 @@ Future<void> scheduleCallLogSync() async {
     frequency: const Duration(hours: 24),
     initialDelay: const Duration(minutes: 10),
     existingWorkPolicy: ExistingWorkPolicy.keep,
-    constraints: const Constraints(
+    constraints: Constraints(
       networkType: NetworkType.not_required,
       requiresBatteryNotLow: true,
     ),
