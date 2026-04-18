@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
+import 'package:flutter/foundation.dart';
 
 import 'call_log_archive_service.dart';
 
@@ -9,12 +10,9 @@ const String kCallLogSyncTask = 'call_log_sync_task';
 
 /// Registers periodic background sync for call logs (Android only).
 Future<void> scheduleCallLogSync() async {
-  if (!Platform.isAndroid) return;
+  if (kIsWeb || !Platform.isAndroid) return;
 
-  await Workmanager().initialize(
-    callbackDispatcher,
-    isInDebugMode: false,
-  );
+  await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
 
   // Keep existing task if already registered.
   await Workmanager().registerPeriodicTask(
