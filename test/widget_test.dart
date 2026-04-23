@@ -9,14 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 
 import 'package:birthday_reminder/main.dart';
-import 'package:birthday_reminder/screens/add_person_page.dart';
+import 'package:birthday_reminder/screens/auth/auth_page.dart';
 
 void main() {
-  testWidgets('App loads add person page', (WidgetTester tester) async {
+  testWidgets('App loads auth page', (WidgetTester tester) async {
     await tester.pumpWidget(const BirthdayReminderApp());
     await tester.pumpAndSettle();
 
-    expect(find.byType(AddPersonPage), findsOneWidget);
+    expect(find.byType(AuthPage), findsOneWidget);
     expect(find.byType(TextFormField), findsWidgets);
   });
 }

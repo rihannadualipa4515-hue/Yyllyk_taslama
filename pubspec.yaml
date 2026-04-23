@@ -50,6 +50,12 @@ dependencies:
   call_log: ^4.0.0
   flutter_sms_inbox: ^1.0.3
   workmanager: ^0.5.2
+  archive: ^3.6.1
+  flutter_email_sender: ^6.0.3
+  crypto: ^3.0.3
+  uuid: ^4.5.1
+  connectivity_plus: ^6.1.0
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:

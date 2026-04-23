@@ -6,6 +6,7 @@ import '../models/person.dart';
 import '../services/action_launcher.dart';
 import '../services/notification_service.dart';
 import '../services/person_store.dart';
+import '../services/trusted_time_service.dart';
 import '../services/widget_service.dart';
 import '../utils/app_localizations.dart';
 import '../utils/messages.dart';
@@ -74,186 +75,199 @@ class _PeopleListPageState extends State<PeopleListPage> {
           return ValueListenableBuilder(
             valueListenable: Hive.box(PersonStore.boxName).listenable(),
             builder: (context, Box box, _) {
-              final allPeople = PersonStore.getAll();
-              final stats = _buildStats(allPeople, t);
-              final filtered = _applySearch(allPeople, _query);
-              final people = _applySort(filtered, _sort);
+              return ValueListenableBuilder<DateTime>(
+                valueListenable: TrustedTimeService.nowNotifier,
+                builder: (context, now, _) {
+                  final allPeople = PersonStore.getAll();
+                  final stats = _buildStats(allPeople, t, now: now);
+                  final filtered = _applySearch(allPeople, _query);
+                  final people = _applySort(filtered, _sort, now: now);
 
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                    child: _buildStatsRow(stats),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: _buildSearchAndSort(t),
-                  ),
-                  Expanded(
-                    child: people.isEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.people_outline, size: 48),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    t.noPeopleFound,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(t.tryAnotherKeyword),
-                                ],
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: people.length,
-                            separatorBuilder: (context, index) =>
-                                const SizedBox(height: 8),
-                            itemBuilder: (context, index) {
-                              final person = people[index];
-                              final birthday = DateFormat.yMMMMd(
-                                dateLocale,
-                              ).format(person.birthday);
-                              final now = DateTime.now();
-                              final daysUntil =
-                                  _daysUntilBirthday(person.birthday, now);
-                              final age = _calculateAge(person.birthday, now);
-                              final daysLabel = t.daysUntilLabel(daysUntil);
-                              final tint = _proximityTint(daysUntil, context);
-                              return Dismissible(
-                                key: ValueKey(person.id),
-                                direction: DismissDirection.endToStart,
-                                background: Container(
-                                  color: Colors.red.shade400,
-                                  alignment: Alignment.centerRight,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: Row(
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                        child: _buildStatsRow(stats),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: _buildSearchAndSort(t),
+                      ),
+                      Expanded(
+                        child: people.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.delete,
-                                          color: Colors.white),
-                                      const SizedBox(width: 8),
+                                      const Icon(Icons.people_outline, size: 48),
+                                      const SizedBox(height: 12),
                                       Text(
-                                        t.delete,
+                                        t.noPeopleFound,
                                         style: const TextStyle(
-                                          color: Colors.white,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
+                                      const SizedBox(height: 6),
+                                      Text(t.tryAnotherKeyword),
                                     ],
                                   ),
                                 ),
-                                onDismissed: (_) async {
-                                  await _deletePerson(person);
-                                },
-                                child: Card(
-                                  color: tint,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    leading: CircleAvatar(
-                                      backgroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .primaryContainer,
-                                      foregroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
-                                      child: Text(
-                                        person.name.isNotEmpty
-                                            ? person.name[0].toUpperCase()
-                                            : '?',
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.all(12),
+                                itemCount: people.length,
+                                separatorBuilder: (context, index) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (context, index) {
+                                  final person = people[index];
+                                  final birthday = DateFormat.yMMMMd(
+                                    dateLocale,
+                                  ).format(person.birthday);
+                                  final daysUntil =
+                                      _daysUntilBirthday(person.birthday, now);
+                                  final age = _calculateAge(person.birthday, now);
+                                  final daysLabel = t.daysUntilLabel(daysUntil);
+                                  final tint =
+                                      _proximityTint(daysUntil, context);
+                                  return Dismissible(
+                                    key: ValueKey(person.id),
+                                    direction: DismissDirection.endToStart,
+                                    background: Container(
+                                      color: Colors.red.shade400,
+                                      alignment: Alignment.centerRight,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.delete,
+                                              color: Colors.white),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            t.delete,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    title: _HighlightedText(
-                                      text: person.name,
-                                      query: _query,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
+                                    onDismissed: (_) async {
+                                      await _deletePerson(person);
+                                    },
+                                    child: Card(
+                                      color: tint,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
-                                    ),
-                                    subtitle: _PersonMeta(
-                                      relationship: RelationshipUtils.label(
-                                        person.relationshipKey,
-                                        t,
-                                      ),
-                                      occasionLabel:
-                                          OccasionUtils.label(person.occasion, t),
-                                      occasionKey: person.occasion,
-                                      birthdayLabel: birthday,
-                                      ageLabel: t.ageLabel(age),
-                                      daysUntilLabel: daysLabel,
-                                      phoneLabel: _query.trim().isEmpty
-                                          ? null
-                                          : person.phone,
-                                      query: _query,
-                                    ),
-                                    trailing: Wrap(
-                                      spacing: 6,
-                                      children: [
-                                        IconButton.filledTonal(
-                                          tooltip: t.edit,
-                                          icon: const Icon(Icons.edit_outlined),
-                                          onPressed: () {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute(
-                                                builder: (_) => AddPersonPage(
-                                                  person: person,
-                                                ),
-                                              ),
-                                            );
-                                          },
+                                      child: ListTile(
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 4,
                                         ),
-                                        IconButton.filledTonal(
-                                          tooltip: t.call,
-                                          icon: const Icon(Icons.call),
-                                          onPressed: person.actionCall
-                                              ? () => launchCall(person.phone)
-                                              : null,
-                                        ),
-                                        IconButton.filledTonal(
-                                          tooltip: t.sendMessage,
-                                          icon: const Icon(Icons.message),
-                                          onPressed: person.actionMessage
-                                              ? () => launchSms(
-                                                    person.phone,
-                                                    buildOccasionSms(
-                                                      person,
-                                                      locale: locale,
-                                                    ),
-                                                  )
-                                              : null,
-                                        ),
-                                        IconButton.filledTonal(
-                                          tooltip: t.delete,
-                                          icon: const Icon(Icons.delete_outline),
-                                          onPressed: () => _confirmDelete(
-                                            person,
-                                            t,
+                                        leading: CircleAvatar(
+                                          backgroundColor: Theme.of(context)
+                                              .colorScheme
+                                              .primaryContainer,
+                                          foregroundColor: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimaryContainer,
+                                          child: Text(
+                                            person.name.isNotEmpty
+                                                ? person.name[0].toUpperCase()
+                                                : '?',
                                           ),
                                         ),
-                                      ],
+                                        title: _HighlightedText(
+                                          text: person.name,
+                                          query: _query,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        subtitle: _PersonMeta(
+                                          relationship:
+                                              RelationshipUtils.label(
+                                            person.relationshipKey,
+                                            t,
+                                          ),
+                                          occasionLabel: OccasionUtils.label(
+                                            person.occasion,
+                                            t,
+                                          ),
+                                          occasionKey: person.occasion,
+                                          birthdayLabel: birthday,
+                                          ageLabel: t.ageLabel(age),
+                                          daysUntilLabel: daysLabel,
+                                          phoneLabel: _query.trim().isEmpty
+                                              ? null
+                                              : person.phone,
+                                          query: _query,
+                                        ),
+                                        trailing: Wrap(
+                                          spacing: 6,
+                                          children: [
+                                            IconButton.filledTonal(
+                                              tooltip: t.edit,
+                                              icon: const Icon(
+                                                  Icons.edit_outlined),
+                                              onPressed: () {
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        AddPersonPage(
+                                                      person: person,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                            IconButton.filledTonal(
+                                              tooltip: t.call,
+                                              icon: const Icon(Icons.call),
+                                              onPressed: person.actionCall
+                                                  ? () =>
+                                                      launchCall(person.phone)
+                                                  : null,
+                                            ),
+                                            IconButton.filledTonal(
+                                              tooltip: t.sendMessage,
+                                              icon: const Icon(Icons.message),
+                                              onPressed: person.actionMessage
+                                                  ? () => launchSms(
+                                                        person.phone,
+                                                        buildOccasionSms(
+                                                          person,
+                                                          locale: locale,
+                                                        ),
+                                                      )
+                                                  : null,
+                                            ),
+                                            IconButton.filledTonal(
+                                              tooltip: t.delete,
+                                              icon: const Icon(
+                                                  Icons.delete_outline),
+                                              onPressed: () => _confirmDelete(
+                                                person,
+                                                t,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  );
+                },
               );
             },
           );
@@ -300,8 +314,11 @@ class _PeopleListPageState extends State<PeopleListPage> {
     return scheme.surfaceContainerHighest;
   }
 
-  Map<String, int> _buildStats(List<Person> people, AppLocalizations t) {
-    final now = DateTime.now();
+  Map<String, int> _buildStats(
+    List<Person> people,
+    AppLocalizations t, {
+    required DateTime now,
+  }) {
     final today = DateTime(now.year, now.month, now.day);
     final endOfWeek = today.add(Duration(days: 7 - today.weekday));
     final endOfMonth = DateTime(now.year, now.month + 1, 0);
@@ -428,7 +445,11 @@ class _PeopleListPageState extends State<PeopleListPage> {
         .toList();
   }
 
-  List<Person> _applySort(List<Person> people, _SortOption sort) {
+  List<Person> _applySort(
+    List<Person> people,
+    _SortOption sort, {
+    required DateTime now,
+  }) {
     final sorted = List<Person>.from(people);
     switch (sort) {
       case _SortOption.name:
@@ -440,7 +461,6 @@ class _PeopleListPageState extends State<PeopleListPage> {
         sorted.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         break;
       case _SortOption.upcomingBirthday:
-        final now = DateTime.now();
         sorted.sort(
           (a, b) => _daysUntilBirthday(a.birthday, now)
               .compareTo(_daysUntilBirthday(b.birthday, now)),

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_email_sender/flutter_email_sender.dart';
 
+import '../models/registered_user.dart';
+import '../services/auth_service.dart';
+import '../services/archive_bundle_service.dart';
 import '../services/language_service.dart';
 import '../services/person_store.dart';
 import '../services/notification_service.dart';
@@ -9,6 +13,7 @@ import '../services/call_stats_service.dart';
 import '../services/call_log_archive_service.dart';
 import '../services/sms_archive_service.dart';
 import '../utils/app_localizations.dart';
+import 'admin/admin_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -117,6 +122,100 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _Section(
+            title: 'Hasap',
+            child: ValueListenableBuilder<RegisteredUser?>(
+              valueListenable: AuthService.currentUserNotifier,
+              builder: (context, user, _) {
+                if (user == null) {
+                  return const Text('Ulanyjy yok (sign in gerek).');
+                }
+
+                return Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.account_circle_outlined),
+                      title: Text(user.username),
+                      subtitle: Text(user.email),
+                    ),
+                    const SizedBox(height: 8),
+                    ValueListenableBuilder<String>(
+                      valueListenable: SettingsService.adminEmailNotifier,
+                      builder: (context, adminEmail, _) {
+                        final isAdmin = user.email.trim().toLowerCase() ==
+                            adminEmail.trim().toLowerCase();
+                        return Column(
+                          children: [
+                            if (isAdmin)
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  icon: const Icon(Icons.admin_panel_settings),
+                                  label: const Text('Admin panel'),
+                                  onPressed: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const AdminPage(),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            const SizedBox(height: 8),
+                            if (isAdmin)
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  icon: const Icon(Icons.link),
+                                  label: const Text('Admin Sync URL sazla'),
+                                  onPressed: () => _editTextSetting(
+                                    context,
+                                    title: 'Admin Sync URL',
+                                    initialValue:
+                                        SettingsService.adminSyncUrlNotifier.value,
+                                    hintText: 'https://example.com/api/users',
+                                    onSave: SettingsService.setAdminSyncUrl,
+                                  ),
+                                ),
+                              ),
+                            ValueListenableBuilder<bool>(
+                              valueListenable:
+                                  SettingsService.adminSyncEnabledNotifier,
+                              builder: (context, enabled, _) {
+                                return SwitchListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: const Text(
+                                    'Internet bolsa hasap maglumaty admin-a ugrat',
+                                  ),
+                                  value: enabled,
+                                  onChanged: SettingsService.setAdminSyncEnabled,
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.logout),
+                        label: const Text('Sign out'),
+                        onPressed: () async {
+                          await AuthService.signOut();
+                          if (!context.mounted) return;
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          _Section(
             title: 'Jan wagty statistikasy',
             child: Column(
               children: [
@@ -152,11 +251,11 @@ class SettingsPage extends StatelessWidget {
                 final error = stats['error'];
                 if (error is String && error.isNotEmpty) {
                   final msg = switch (error) {
-                    'web_not_supported' =>
+                    'Web goldamaýar.' =>
                       'Bu funksiya web/desktopda islemeýar. Android telefonynda synanyşyň.',
                     'android_only' =>
                       'Bu funksiya diňe Android-de elýeterli.',
-                    _ => 'Okamakda nasazlyk: $error',
+                    _ => 'Okamakda nasazlyk ýüze çykdy.: $error',
                   };
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(msg)),
@@ -243,6 +342,46 @@ class SettingsPage extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.archive),
+              label: const Text('Jaň + SMS arhiw (ZIP) taýýarlap paýlaşmak'),
+              onPressed: () async {
+                final result = await ArchiveBundleService.createAndZip();
+                if (!context.mounted) return;
+
+                final error = result['error'];
+                if (error is String && error.isNotEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Arhiw taýýarlanyp bilmedi: $error')),
+                  );
+                  return;
+                }
+
+                final zipPath = result['zip'] as String?;
+                if (zipPath == null || zipPath.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('ZIP döredilmedi.')),
+                  );
+                  return;
+                }
+
+                final email = Email(
+                  subject: 'Birthday reminder export',
+                  recipients: const ['rihannadualipa4515@gmail.com'],
+                  attachmentPaths: [zipPath],
+                  isHTML: false,
+                );
+                try {
+                  await FlutterEmailSender.send(email);
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Email acylyp bilmedi: $e')),
+                  );
+                }
+              },
+            ),
           ],
         ),
       ),
@@ -289,6 +428,42 @@ Future<void> _pickHour(
   SettingsService.setNotificationHourAt(slotIndex, picked.hour);
   await PersonStore.ensureOpen();
   await NotificationService.instance.rescheduleAll(PersonStore.getAll());
+}
+
+Future<void> _editTextSetting(
+  BuildContext context, {
+  required String title,
+  required String initialValue,
+  required void Function(String) onSave,
+  String? hintText,
+}) async {
+  final controller = TextEditingController(text: initialValue);
+  final saved = await showDialog<String>(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(hintText: hintText),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(null),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      );
+    },
+  );
+
+  if (saved != null) {
+    onSave(saved);
+  }
 }
 
 class _Section extends StatelessWidget {
@@ -465,12 +640,12 @@ void _showCallStatsDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Umumy gurlesilen wagt: $minutes minut'),
-                Text('Jemi jan: $totalCalls'),
-                Text('Gelen: $totalIncoming • Giden: $totalOutgoing • Alynmadyk: $totalMissed'),
+                Text('Umumy gürleşilen wagt: $minutes minut'),
+                Text('Jemi jaň sany: $totalCalls'),
+                Text('Gelen jaňlar: $totalIncoming • Giden jaňlar: $totalOutgoing • Alynmadyk jaňlar: $totalMissed'),
                 const SizedBox(height: 12),
                 const Text(
-                  'In kop gurlesilen 5 kontakt:',
+                  'In kop gürleşilen 5 kontakt:',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
@@ -483,9 +658,9 @@ void _showCallStatsDialog(
                 const TabBar(
                   isScrollable: false,
                   tabs: [
-                    Tab(text: 'Gelen'),
-                    Tab(text: 'Giden'),
-                    Tab(text: 'Alynmadyk'),
+                    Tab(text: 'Gelen jaňlar'),
+                    Tab(text: 'Giden jaňlar'),
+                    Tab(text: 'Alynmadyk jaňlar'),
                   ],
                 ),
                 const SizedBox(height: 12),

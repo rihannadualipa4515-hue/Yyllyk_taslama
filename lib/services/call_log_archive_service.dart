@@ -219,4 +219,33 @@ class CallLogArchiveService {
     }
     await file.writeAsString(buf.toString());
   }
+
+  /// Copies archived JSON + TXT exports into [destDir].
+  ///
+  /// Returns how many files were copied.
+  static Future<int> copyExportsTo(Directory destDir) async {
+    if (kIsWeb) return 0;
+
+    if (!await destDir.exists()) {
+      await destDir.create(recursive: true);
+    }
+
+    final srcDir = await _storageDir();
+    int copied = 0;
+
+    Future<void> copyIfExists(String fileName) async {
+      final src = File('${srcDir.path}/$fileName');
+      if (!await src.exists()) return;
+      final dst = File('${destDir.path}/$fileName');
+      await src.copy(dst.path);
+      copied++;
+    }
+
+    await copyIfExists(_archiveFileName);
+    await copyIfExists(_incomingFileName);
+    await copyIfExists(_outgoingFileName);
+    await copyIfExists(_missedFileName);
+
+    return copied;
+  }
 }

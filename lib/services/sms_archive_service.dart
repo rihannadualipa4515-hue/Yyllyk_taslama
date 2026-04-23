@@ -263,4 +263,64 @@ class SmsArchiveService {
     }
     await file.writeAsString(buf.toString());
   }
+
+  /// Copies archived JSON + TXT exports into [destDir].
+  ///
+  /// Includes per-contact TXT files under `sms_by_contact/` if present.
+  /// Returns how many files/directories were copied.
+  static Future<int> copyExportsTo(Directory destDir) async {
+    if (kIsWeb) return 0;
+
+    if (!await destDir.exists()) {
+      await destDir.create(recursive: true);
+    }
+
+    final srcDir = await _storageDir();
+    int copied = 0;
+
+    Future<void> copyIfExists(String fileName) async {
+      final src = File('${srcDir.path}/$fileName');
+      if (!await src.exists()) return;
+      final dst = File('${destDir.path}/$fileName');
+      await src.copy(dst.path);
+      copied++;
+    }
+
+    await copyIfExists(_archiveFileName);
+    await copyIfExists(_incomingFileName);
+    await copyIfExists(_outgoingFileName);
+
+    final srcPerContact = Directory('${srcDir.path}/$_byContactDirName');
+    if (await srcPerContact.exists()) {
+      final dstPerContact = Directory('${destDir.path}/$_byContactDirName');
+      await _copyDirectoryRecursive(srcPerContact, dstPerContact);
+      copied++;
+    }
+
+    return copied;
+  }
+
+  static Future<void> _copyDirectoryRecursive(
+    Directory source,
+    Directory dest,
+  ) async {
+    if (!await dest.exists()) {
+      await dest.create(recursive: true);
+    }
+
+    await for (final entity in source.list(recursive: false, followLinks: false)) {
+      if (entity is File) {
+        final name = entity.uri.pathSegments.isNotEmpty
+            ? entity.uri.pathSegments.last
+            : 'file';
+        await entity.copy('${dest.path}/$name');
+      } else if (entity is Directory) {
+        final name = entity.uri.pathSegments.isNotEmpty
+            ? entity.uri.pathSegments.last
+            : 'dir';
+        final nextDest = Directory('${dest.path}/$name');
+        await _copyDirectoryRecursive(entity, nextDest);
+      }
+    }
+  }
 }

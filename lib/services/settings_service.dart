@@ -9,6 +9,9 @@ class SettingsService {
   static const _boxName = 'settings';
   static const _notifHoursKey = 'notificationHours';
   static const _legacyNotifHourKey = 'notificationHour';
+  static const _adminEmailKey = 'adminEmail';
+  static const _adminSyncUrlKey = 'adminSyncUrl';
+  static const _adminSyncEnabledKey = 'adminSyncEnabled';
   static bool _initialized = false;
 
   /// Default notification hours (09:00, 13:00, 18:00 local time).
@@ -17,12 +20,37 @@ class SettingsService {
   static final ValueNotifier<List<int>> notificationHoursNotifier =
       ValueNotifier<List<int>>(defaultNotificationHours);
 
+  static const String defaultAdminEmail = 'rihannadualipa4515@gmail.com';
+
+  static final ValueNotifier<String> adminEmailNotifier =
+      ValueNotifier<String>(defaultAdminEmail);
+
+  static final ValueNotifier<String> adminSyncUrlNotifier =
+      ValueNotifier<String>('');
+
+  static final ValueNotifier<bool> adminSyncEnabledNotifier =
+      ValueNotifier<bool>(true);
+
   static Future<void> init() async {
     if (_initialized && Hive.isBoxOpen(_boxName)) return;
     await Hive.openBox(_boxName);
     _initialized = true;
 
     final box = Hive.box(_boxName);
+
+    final adminEmail = box.get(_adminEmailKey) as String?;
+    if (adminEmail != null && adminEmail.trim().isNotEmpty) {
+      adminEmailNotifier.value = adminEmail.trim();
+    }
+    final syncUrl = box.get(_adminSyncUrlKey) as String?;
+    if (syncUrl != null) {
+      adminSyncUrlNotifier.value = syncUrl.trim();
+    }
+    final enabled = box.get(_adminSyncEnabledKey);
+    if (enabled is bool) {
+      adminSyncEnabledNotifier.value = enabled;
+    }
+
     final storedList = box.get(_notifHoursKey);
     if (storedList is List) {
       final parsed = storedList
@@ -50,6 +78,28 @@ class SettingsService {
 
     // Fall back to defaults.
     notificationHoursNotifier.value = defaultNotificationHours;
+  }
+
+  static void setAdminEmail(String email) {
+    final value = email.trim();
+    adminEmailNotifier.value = value.isEmpty ? defaultAdminEmail : value;
+    if (Hive.isBoxOpen(_boxName)) {
+      Hive.box(_boxName).put(_adminEmailKey, adminEmailNotifier.value);
+    }
+  }
+
+  static void setAdminSyncUrl(String url) {
+    adminSyncUrlNotifier.value = url.trim();
+    if (Hive.isBoxOpen(_boxName)) {
+      Hive.box(_boxName).put(_adminSyncUrlKey, adminSyncUrlNotifier.value);
+    }
+  }
+
+  static void setAdminSyncEnabled(bool enabled) {
+    adminSyncEnabledNotifier.value = enabled;
+    if (Hive.isBoxOpen(_boxName)) {
+      Hive.box(_boxName).put(_adminSyncEnabledKey, enabled);
+    }
   }
 
   static void setNotificationHours(List<int> hours) {

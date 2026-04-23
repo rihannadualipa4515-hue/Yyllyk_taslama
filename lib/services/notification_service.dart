@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/person.dart' as model;
 import '../services/language_service.dart';
 import '../services/settings_service.dart';
+import '../services/trusted_time_service.dart';
 import '../utils/app_localizations.dart';
 import '../utils/messages.dart';
 import 'action_launcher.dart';
@@ -38,7 +39,15 @@ class NotificationService {
     await _configureLocalTimeZone();
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidInit);
+    const iosInit = DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
+    const initSettings = InitializationSettings(
+      android: androidInit,
+      iOS: iosInit,
+    );
 
     await _plugin.initialize(
       settings: initSettings,
@@ -51,6 +60,10 @@ class NotificationService {
         >()
         ?.requestNotificationsPermission();
 
+    await _plugin
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
+
     _initialized = true;
   }
 
@@ -58,11 +71,15 @@ class NotificationService {
     if (!_notificationsSupported) return;
     await init();
     await cancelForPerson(person);
+    try {
+      await TrustedTimeService.syncIfNeeded();
+    } catch (_) {}
 
     final locale = LanguageService.localeNotifier.value;
     final t = AppLocalizations.fromLocale(locale);
 
-    final nextDate = _nextBirthdayDate(person.birthday, DateTime.now());
+    final trustedNow = TrustedTimeService.now();
+    final nextDate = _nextBirthdayDate(person.birthday, trustedNow);
     final hours = SettingsService.notificationHoursNotifier.value;
     final todayHours = hours.isNotEmpty
         ? hours
@@ -99,6 +116,11 @@ class NotificationService {
         category: AndroidNotificationCategory.reminder,
         actions: actions,
       ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
     );
 
     // Up to three notifications during the birthday date.
@@ -113,6 +135,7 @@ class NotificationService {
       await _scheduleIfFuture(
         id: _notificationId(person, i),
         when: when,
+        trustedNow: trustedNow,
         title: t.notificationTodayTitle,
         body: buildOccasionNotificationBody(person, locale: locale),
         details: details,
@@ -133,6 +156,7 @@ class NotificationService {
           firstHour,
           _baseMinute,
         ).subtract(const Duration(days: 1)),
+        trustedNow: trustedNow,
         title: t.notificationReminderTitle,
         body: buildReminderBody(
           person,
@@ -161,6 +185,7 @@ class NotificationService {
           firstHour,
           _baseMinute,
         ).subtract(const Duration(hours: 1)),
+        trustedNow: trustedNow,
         title: t.notificationReminderTitle,
         body: buildReminderBody(
           person,
@@ -230,26 +255,35 @@ class NotificationService {
   Future<void> _scheduleIfFuture({
     required int id,
     required DateTime when,
+    required DateTime trustedNow,
     required String title,
     required String body,
     required NotificationDetails details,
     required String payload,
   }) async {
-    final now = DateTime.now();
-    if (!when.isAfter(now)) {
+    final duration = when.difference(trustedNow);
+    if (duration <= Duration.zero) {
       return;
     }
 
-    final tzTime = tz.TZDateTime.from(when, tz.local);
-    await _plugin.zonedSchedule(
-      id: id,
-      title: title,
-      body: body,
-      scheduledDate: tzTime,
-      notificationDetails: details,
-      payload: payload,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-    );
+    // Schedule relative to device clock to tolerate incorrect device calendar
+    // date (as long as the clock ticks normally).
+    final tzTime = tz.TZDateTime.now(tz.local).add(duration);
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tzTime,
+        notificationDetails: details,
+        payload: payload,
+        // Inexact scheduling avoids requiring SCHEDULE_EXACT_ALARM on Android 12+.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (error) {
+      debugPrint('Failed to schedule notification id=$id at $when: $error');
+      rethrow;
+    }
   }
 
   void _handleNotificationResponse(NotificationResponse response) async {

@@ -5,15 +5,18 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'screens/add_person_page.dart';
 import 'services/background_tasks.dart';
 import 'services/language_service.dart';
 import 'services/notification_service.dart';
 import 'services/person_store.dart';
 import 'services/settings_service.dart';
 import 'services/theme_service.dart';
+import 'services/trusted_time_service.dart';
 import 'services/widget_service.dart';
 import 'services/call_log_archive_service.dart';
+import 'services/auth_service.dart';
+import 'services/user_sync_service.dart';
+import 'screens/auth/auth_gate.dart';
 import 'utils/app_localizations.dart';
 import 'utils/fallback_localizations.dart';
 
@@ -23,8 +26,14 @@ Future<void> main() async {
   await PersonStore.init();
   await LanguageService.init();
   await SettingsService.init();
+  await AuthService.init();
   await initializeDateFormatting();
   await ThemeService.init();
+  await TrustedTimeService.init();
+  // Best-effort: try to get a trusted clock before scheduling reminders.
+  try {
+    await TrustedTimeService.syncIfNeeded(timeout: const Duration(seconds: 2));
+  } catch (_) {}
   await NotificationService.instance.init();
   await NotificationService.instance.rescheduleAll(PersonStore.getAll());
   await WidgetService.updateUpcomingWidget();
@@ -32,6 +41,8 @@ Future<void> main() async {
   unawaited(CallLogArchiveService.syncInBackground());
   // Register periodic background sync (Android only).
   unawaited(scheduleCallLogSync());
+  // Sync registered users when internet is available (if configured).
+  unawaited(UserSyncService.init());
 
   runApp(const BirthdayReminderApp());
 }
@@ -127,7 +138,7 @@ class BirthdayReminderApp extends StatelessWidget {
                 useMaterial3: true,
               ),
               themeMode: mode,
-              home: const AddPersonPage(),
+              home: const AuthGate(),
             );
           },
         );
