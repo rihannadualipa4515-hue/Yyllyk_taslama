@@ -336,7 +336,7 @@ class SettingsPage extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      'Aýratyn SMS TXT faýllary: $exportedPath',
+                      'SMS TXT faýllary taýýar! \n"${exportedPath.replaceFirst(RegExp(r'.*/'), '')}" papkasynda.',
                     ),
                   ),
                 );

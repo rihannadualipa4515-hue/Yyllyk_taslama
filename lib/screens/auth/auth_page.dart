@@ -391,8 +391,9 @@ class _SignUpFormState extends State<_SignUpForm> {
                     validator: (v) {
                       final value = v ?? '';
                       if (value.isEmpty) return 'Paroly gaýtala';
-                      if (value != _password.text)
+                      if (value != _password.text) {
                         return 'Parollar gabat gelenok';
+                      }
                       return null;
                     },
                   ),
